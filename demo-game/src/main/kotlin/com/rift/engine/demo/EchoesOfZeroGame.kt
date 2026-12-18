@@ -250,8 +250,8 @@ internal class GamePauseMenu(
         settingsPanel.add(controlsSecond)
         settingsPanel.add(controlsThird)
         settingsPanel.add(difficultyLabel)
-        settingsPanel.add(volumeDown)
-        settingsPanel.add(volumeUp)
+        settingsPanel.add(difficultyDown)
+        settingsPanel.add(difficultyUp)
         settingsPanel.add(backButton)
         pausePanel.visible = false
         settingsPanel.visible = false
