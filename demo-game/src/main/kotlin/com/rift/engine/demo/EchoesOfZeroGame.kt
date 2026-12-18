@@ -21,8 +21,13 @@ class EchoesOfZeroMenuScene : Scene() {
         backgroundColor = 0xFF76263F.toInt()
     )
     private val controls = UiLabel(
-        180f, 440f, 600f, 54f,
-        "WASD / стик — движение     E — взаимодействие\nSPACE — атака     SHIFT — уклонение     Q — умение",
+        180f, 438f, 600f, 24f,
+        "WASD / стик — движение     E — взаимодействие",
+        0xFFD6D0DA.toInt(), 14f
+    )
+    private val combatControls = UiLabel(
+        180f, 464f, 600f, 24f,
+        "SPACE — атака     SHIFT — уклонение     Q — умение",
         0xFFD6D0DA.toInt(), 14f
     )
 
@@ -33,6 +38,7 @@ class EchoesOfZeroMenuScene : Scene() {
         ui.add(subtitle)
         ui.add(start)
         ui.add(controls)
+        ui.add(combatControls)
     }
 
     override fun update(deltaSeconds: Float) {
@@ -54,6 +60,7 @@ class EchoesOfZeroMenuScene : Scene() {
     }
 
     private fun beginCampaign() {
+        gameState.clear()
         gameState.putBoolean("campaign.started", true)
         requestSceneChange(HybridPrologueScene())
     }
@@ -95,7 +102,10 @@ class EchoesOfZeroEndingScene : Scene() {
     }
 
     override fun update(deltaSeconds: Float) {
-        if (input.wasPressed("restart")) requestSceneChange(HybridPrologueScene())
+        if (input.wasPressed("restart")) {
+            gameState.clear()
+            requestSceneChange(HybridPrologueScene())
+        }
     }
 
     override fun render(context: RenderContext) {
