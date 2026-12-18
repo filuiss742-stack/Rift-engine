@@ -156,7 +156,13 @@ class HybridPrologueScene : Scene() {
             updateFantasyCombat(deltaSeconds)
             return
         }
-        if (phase == Phase.COMPLETE) return
+        if (phase == Phase.COMPLETE) {
+            if (input.wasPressed("use") || input.wasPressed("attack") || showUse) {
+                showUse = false
+                requestSceneChange(CombatTrialScene())
+            }
+            return
+        }
         if (fade > 0f) fade = (fade - deltaSeconds * 1.4f).coerceAtLeast(0f)
         if (toastTimer > 0f) { toastTimer = (toastTimer - deltaSeconds).coerceAtLeast(0f); toast.visible = toastTimer > 0f }
 
@@ -611,6 +617,8 @@ class HybridPrologueScene : Scene() {
                 objective.visible=false; hint.visible=false
                 endLabel.text="ПРОЛОГ ЗАВЕРШЁН"
                 endLabel.visible=true
+                hint.text="Нажми E / ENTER или коснись экрана, чтобы продолжить."
+                hint.visible=true
             }
         }
         updateObjective()
