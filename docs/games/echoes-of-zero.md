@@ -29,7 +29,7 @@ A compact, complete campaign built on Rift Engine's shared Kotlin runtime.
 - Relationship <= -1: **Loneliness**.
 - Otherwise: **Unknown**.
 
-The ending scene records `campaign.completed` and `campaign.ending` in shared GameState. The platform hosts currently provide persistent SaveStore support and GameEngine save/load APIs; this campaign does not claim automatic checkpoint writes from inside a Scene.
+The title screen offers Continue when a saved campaign exists. Checkpoints are written after the prologue, the relationship choice, the golem encounter, the dungeon transition, and the ending. Continue resumes the saved chapter; an interrupted boss fight restarts from the trial checkpoint, and an interrupted dungeon traversal restarts at the dungeon entrance. Checkpoints store shared primitive GameState, not exact actor positions or transient combat timers. Persistence across app restarts depends on the platform host's persistent SaveStore.
 
 ## Runtime boundaries
 
