@@ -262,7 +262,10 @@ class SceneManager(
 
             current = nextScene
             knownScenes.add(nextScene)
-            nextScene.attachRuntime(diagnostics, gameState, assets, audio, ::changeScene)
+            nextScene.attachRuntime(
+                diagnostics, gameState, assets, audio, ::changeScene,
+                saveStateRequester, loadStateRequester
+            )
             nextScene.input.reset()
             safe("scene.onEnter") {
                 nextScene.onEnter()
