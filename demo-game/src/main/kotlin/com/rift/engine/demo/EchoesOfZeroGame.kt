@@ -16,17 +16,22 @@ class EchoesOfZeroMenuScene : Scene() {
     private val title = UiLabel(170f, 150f, 620f, 58f, "RIFT: ECHOES OF ZERO", 0xFFF6EAF2.toInt(), 34f, true)
     private val subtitle = UiLabel(190f, 215f, 580f, 34f, "A story about the world that forgot how to exist.", 0xFFD4C1D2.toInt(), 16f)
     private val start = UiButton(
-        330f, 330f, 300f, 58f, "НАЧАТЬ ИГРУ",
+        330f, 318f, 300f, 54f, "НОВАЯ ИГРА",
         onClick = { beginCampaign() },
         backgroundColor = 0xFF76263F.toInt()
     )
+    private val continueButton = UiButton(
+        330f, 382f, 300f, 50f, "ПРОДОЛЖИТЬ",
+        onClick = { continueCampaign() },
+        backgroundColor = 0xFF353044.toInt()
+    )
     private val controls = UiLabel(
-        180f, 438f, 600f, 24f,
+        180f, 456f, 600f, 24f,
         "WASD / стик — движение     E — взаимодействие",
         0xFFD6D0DA.toInt(), 14f
     )
     private val combatControls = UiLabel(
-        180f, 464f, 600f, 24f,
+        180f, 482f, 600f, 24f,
         "SPACE — атака     SHIFT — уклонение     Q — умение",
         0xFFD6D0DA.toInt(), 14f
     )
@@ -37,8 +42,14 @@ class EchoesOfZeroMenuScene : Scene() {
         ui.add(title)
         ui.add(subtitle)
         ui.add(start)
+        ui.add(continueButton)
         ui.add(controls)
         ui.add(combatControls)
+    }
+
+    override fun onEnter() {
+        continueButton.visible = loadGameState("echoes-of-zero") &&
+            gameState.boolean("campaign.started")
     }
 
     override fun update(deltaSeconds: Float) {
@@ -62,7 +73,19 @@ class EchoesOfZeroMenuScene : Scene() {
     private fun beginCampaign() {
         gameState.clear()
         gameState.putBoolean("campaign.started", true)
+        gameState.putString("campaign.chapter", "prologue")
+        saveGameState("echoes-of-zero")
         requestSceneChange(HybridPrologueScene())
+    }
+
+    private fun continueCampaign() {
+        val nextScene = when (gameState.string("campaign.chapter", "prologue")) {
+            "trial" -> CombatTrialScene()
+            "dungeon" -> DungeonTrialScene()
+            "ending" -> EchoesOfZeroEndingScene()
+            else -> HybridPrologueScene()
+        }
+        requestSceneChange(nextScene)
     }
 }
 
@@ -106,6 +129,8 @@ class EchoesOfZeroEndingScene : Scene() {
         routeLabel.text = "СВЯЗЬ С МИРОЙ: $relationship   •   КАМПАНИЯ ЗАВЕРШЕНА"
         gameState.putString("campaign.ending", ending.first)
         gameState.putBoolean("campaign.completed", true)
+        gameState.putString("campaign.chapter", "ending")
+        saveGameState("echoes-of-zero")
     }
 
     override fun update(deltaSeconds: Float) {
