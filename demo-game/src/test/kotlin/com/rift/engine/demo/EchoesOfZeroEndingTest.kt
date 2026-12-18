@@ -26,6 +26,18 @@ class EchoesOfZeroEndingTest {
     }
 
     @Test
+    fun sharedPauseMenuCanPauseAndResume() {
+        val owner = CombatTrialScene()
+        val pause = GamePauseMenu(owner) {}
+        pause.attach(owner.ui)
+
+        pause.toggle()
+        assertTrue(pause.isPaused)
+        pause.toggle()
+        assertTrue(!pause.isPaused)
+    }
+
+    @Test
     fun endingTextIsPresentForEveryRoute() {
         listOf(-2, 0, 2).forEach { relationship ->
             val ending = EchoesOfZeroEndingScene.endingForRelationship(relationship)
