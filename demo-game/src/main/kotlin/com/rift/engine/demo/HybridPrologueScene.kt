@@ -159,6 +159,8 @@ class HybridPrologueScene : Scene() {
         if (phase == Phase.COMPLETE) {
             if (input.wasPressed("use") || input.wasPressed("attack") || showUse) {
                 showUse = false
+                gameState.putString("campaign.chapter", "trial")
+                saveGameState("echoes-of-zero")
                 requestSceneChange(CombatTrialScene())
             }
             return
