@@ -4,7 +4,9 @@ import com.rift.engine.graphics.RenderContext
 import com.rift.engine.input.EngineKey
 import com.rift.engine.scene.Scene
 import com.rift.engine.ui.UiButton
+import com.rift.engine.ui.UiCanvas
 import com.rift.engine.ui.UiLabel
+import com.rift.engine.ui.UiPanel
 
 /**
  * Finished, compact campaign wrapper for Echoes of Zero.
@@ -179,5 +181,136 @@ class EchoesOfZeroEndingScene : Scene() {
             else -> "КОНЦОВКА: НЕИЗВЕСТНОСТЬ" to
                 "Разлом исчезает, не оставив ответа. Лиза и Мира расходятся, каждая сохранив свою тайну.\nГде-то далеко красная трещина вспыхивает снова."
         }
+    }
+}
+
+
+/** Shared pause and settings overlay used by every active gameplay scene. */
+internal class GamePauseMenu(
+    private val owner: Scene,
+    private val onMainMenu: () -> Unit
+) {
+    var isPaused: Boolean = false
+        private set
+    private var settingsVisible = false
+    private var musicVolume = 0.42f
+
+    private val toggleButton = UiButton(
+        884f, 16f, 58f, 42f, "Ⅱ",
+        onClick = { toggle() },
+        backgroundColor = 0xBB252331.toInt()
+    )
+    private val pausePanel = UiPanel(250f, 142f, 460f, 316f, 0xEE11131F.toInt(), 18f)
+    private val pauseTitle = UiLabel(150f, 28f, 160f, 34f, "ПАУЗА", 0xFFFFE7EF.toInt(), 26f, true)
+    private val resumeButton = UiButton(
+        100f, 88f, 260f, 48f, "ПРОДОЛЖИТЬ",
+        onClick = { resume() },
+        backgroundColor = 0xFF315A50.toInt()
+    )
+    private val settingsButton = UiButton(
+        100f, 148f, 260f, 48f, "НАСТРОЙКИ",
+        onClick = { openSettings() },
+        backgroundColor = 0xFF45405D.toInt()
+    )
+    private val menuButton = UiButton(
+        100f, 208f, 260f, 48f, "ГЛАВНОЕ МЕНЮ",
+        onClick = onMainMenu,
+        backgroundColor = 0xFF76263F.toInt()
+    )
+
+    private val settingsPanel = UiPanel(220f, 122f, 520f, 356f, 0xEE11131F.toInt(), 18f)
+    private val settingsTitle = UiLabel(150f, 22f, 220f, 34f, "НАСТРОЙКИ", 0xFFFFE7EF.toInt(), 24f, true)
+    private val controlsFirst = UiLabel(48f, 82f, 430f, 26f, "WASD / стрелки / стик — движение", 0xFFE5DCE8.toInt(), 15f)
+    private val controlsSecond = UiLabel(48f, 110f, 430f, 26f, "E — взаимодействие • SPACE — атака / прыжок", 0xFFE5DCE8.toInt(), 15f)
+    private val controlsThird = UiLabel(48f, 138f, 430f, 26f, "SHIFT — уклонение • Q — умение • ESC — пауза", 0xFFE5DCE8.toInt(), 15f)
+    private val volumeLabel = UiLabel(165f, 194f, 220f, 28f, "", 0xFFFFC0D0.toInt(), 17f, true)
+    private val volumeDown = UiButton(
+        130f, 236f, 76f, 46f, "−",
+        onClick = { changeMusicVolume(-0.1f) },
+        backgroundColor = 0xFF45405D.toInt()
+    )
+    private val volumeUp = UiButton(
+        314f, 236f, 76f, 46f, "+",
+        onClick = { changeMusicVolume(0.1f) },
+        backgroundColor = 0xFF45405D.toInt()
+    )
+    private val backButton = UiButton(
+        130f, 294f, 260f, 44f, "НАЗАД",
+        onClick = { closeSettings() },
+        backgroundColor = 0xFF315A50.toInt()
+    )
+
+    init {
+        pausePanel.add(pauseTitle)
+        pausePanel.add(resumeButton)
+        pausePanel.add(settingsButton)
+        pausePanel.add(menuButton)
+        settingsPanel.add(settingsTitle)
+        settingsPanel.add(controlsFirst)
+        settingsPanel.add(controlsSecond)
+        settingsPanel.add(controlsThird)
+        settingsPanel.add(volumeLabel)
+        settingsPanel.add(volumeDown)
+        settingsPanel.add(volumeUp)
+        settingsPanel.add(backButton)
+        pausePanel.visible = false
+        settingsPanel.visible = false
+    }
+
+    fun attach(canvas: UiCanvas) {
+        canvas.add(toggleButton)
+        canvas.add(pausePanel)
+        canvas.add(settingsPanel)
+    }
+
+    fun onEnter() {
+        isPaused = false
+        settingsVisible = false
+        pausePanel.visible = false
+        settingsPanel.visible = false
+        toggleButton.visible = true
+        musicVolume = owner.gameState.float("settings.musicVolume", 0.42f).coerceIn(0f, 1f)
+        owner.audio?.setMusicVolume(musicVolume)
+        updateVolumeLabel()
+    }
+
+    fun toggle() {
+        isPaused = !isPaused
+        settingsVisible = false
+        pausePanel.visible = isPaused
+        settingsPanel.visible = false
+        if (isPaused) owner.audio?.pauseMusic() else owner.audio?.resumeMusic()
+    }
+
+    private fun resume() {
+        isPaused = false
+        settingsVisible = false
+        pausePanel.visible = false
+        settingsPanel.visible = false
+        owner.audio?.resumeMusic()
+    }
+
+    private fun openSettings() {
+        settingsVisible = true
+        pausePanel.visible = false
+        settingsPanel.visible = true
+    }
+
+    private fun closeSettings() {
+        settingsVisible = false
+        settingsPanel.visible = false
+        pausePanel.visible = isPaused
+    }
+
+    private fun changeMusicVolume(delta: Float) {
+        musicVolume = (musicVolume + delta).coerceIn(0f, 1f)
+        owner.gameState.putFloat("settings.musicVolume", musicVolume)
+        owner.audio?.setMusicVolume(musicVolume)
+        owner.saveGameState("echoes-of-zero")
+        updateVolumeLabel()
+    }
+
+    private fun updateVolumeLabel() {
+        volumeLabel.text = "ГРОМКОСТЬ МУЗЫКИ: " + (musicVolume * 100f).toInt() + "%"
     }
 }
