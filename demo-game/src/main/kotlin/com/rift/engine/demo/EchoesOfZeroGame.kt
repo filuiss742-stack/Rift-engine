@@ -69,11 +69,13 @@ class EchoesOfZeroMenuScene : Scene() {
 /** Route-specific epilogue. Reaching this scene means the campaign is complete. */
 class EchoesOfZeroEndingScene : Scene() {
     private val heading = UiLabel(100f, 118f, 760f, 54f, "", 0xFFFFE7EF.toInt(), 30f, true)
-    private val body = UiLabel(110f, 205f, 740f, 132f, "", 0xFFE5DCE8.toInt(), 18f)
+    private val bodyFirst = UiLabel(110f, 205f, 740f, 28f, "", 0xFFE5DCE8.toInt(), 15f)
+    private val bodySecond = UiLabel(110f, 238f, 740f, 28f, "", 0xFFE5DCE8.toInt(), 15f)
+    private val bodyThird = UiLabel(110f, 271f, 740f, 28f, "", 0xFFE5DCE8.toInt(), 15f)
     private val routeLabel = UiLabel(110f, 350f, 740f, 38f, "", 0xFFFFC0D0.toInt(), 16f, true)
     private val restart = UiButton(
         330f, 430f, 300f, 54f, "НОВАЯ ИГРА",
-        onClick = { requestSceneChange(HybridPrologueScene()) },
+        onClick = { restartCampaign() },
         backgroundColor = 0xFF76263F.toInt()
     )
     private val menu = UiButton(
@@ -85,7 +87,9 @@ class EchoesOfZeroEndingScene : Scene() {
     init {
         input.bindKey("restart", EngineKey.ENTER)
         ui.add(heading)
-        ui.add(body)
+        ui.add(bodyFirst)
+        ui.add(bodySecond)
+        ui.add(bodyThird)
         ui.add(routeLabel)
         ui.add(restart)
         ui.add(menu)
@@ -95,17 +99,17 @@ class EchoesOfZeroEndingScene : Scene() {
         val relationship = gameState.int("story.relationship")
         val ending = endingForRelationship(relationship)
         heading.text = ending.first
-        body.text = ending.second
+        val wrapped = wrapEnding(ending.second)
+        bodyFirst.text = wrapped.getOrElse(0) { "" }
+        bodySecond.text = wrapped.getOrElse(1) { "" }
+        bodyThird.text = wrapped.getOrElse(2) { "" }
         routeLabel.text = "СВЯЗЬ С МИРОЙ: $relationship   •   КАМПАНИЯ ЗАВЕРШЕНА"
         gameState.putString("campaign.ending", ending.first)
         gameState.putBoolean("campaign.completed", true)
     }
 
     override fun update(deltaSeconds: Float) {
-        if (input.wasPressed("restart")) {
-            gameState.clear()
-            requestSceneChange(HybridPrologueScene())
-        }
+        if (input.wasPressed("restart")) restartCampaign()
     }
 
     override fun render(context: RenderContext) {
@@ -115,6 +119,27 @@ class EchoesOfZeroEndingScene : Scene() {
         context.drawLine(center - 120f, 58f, center + 120f, 58f, 0xFFFF456D.toInt(), 3f)
         context.drawText("ZERO EDGE", center - 64f, 76f, 0xFFFFC2D1.toInt(), 14f, true)
         super.render(context)
+    }
+
+    private fun restartCampaign() {
+        gameState.clear()
+        requestSceneChange(HybridPrologueScene())
+    }
+
+    private fun wrapEnding(value: String): List<String> {
+        val lines = mutableListOf<String>()
+        var line = ""
+        value.replace("\\n", " ").split(Regex("\\s+")).forEach { word ->
+            val candidate = if (line.isEmpty()) word else "$line $word"
+            if (candidate.length > 76 && line.isNotEmpty()) {
+                lines += line
+                line = word
+            } else {
+                line = candidate
+            }
+        }
+        if (line.isNotEmpty()) lines += line
+        return lines.take(3)
     }
 
     companion object {
