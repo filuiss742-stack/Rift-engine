@@ -146,10 +146,14 @@ class CombatTrialScene : Scene() {
             if (doSkill && abilityCooldown <= 0f) skill()
             if (interact && distance(player, npc) < 118f) openDialogue()
             else if (interact && distance(player, 870f, 280f) < 105f) {
-                gameState.putInt("player.hp", playerHealth.currentHealth.toInt())
-                gameState.putString("campaign.chapter", "dungeon")
-                saveGameState("echoes-of-zero")
-                requestSceneChange(DungeonTrialScene())
+                if (enemyDefeated) {
+                    gameState.putInt("player.hp", playerHealth.currentHealth.toInt())
+                    gameState.putString("campaign.chapter", "dungeon")
+                    saveGameState("echoes-of-zero")
+                    requestSceneChange(DungeonTrialScene())
+                } else {
+                    hints.text = "Врата запечатаны. Сначала победи голема."
+                }
             }
         } else player.movementInput = MovementInput()
 
