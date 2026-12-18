@@ -1,0 +1,21 @@
+package com.rift.engine.demo
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class EchoesOfZeroEndingTest {
+    @Test
+    fun relationshipSelectsAllThreeAuthoredEndings() {
+        assertEquals("КОНЦОВКА: ДОВЕРИЕ", EchoesOfZeroEndingScene.endingForRelationship(2).first)
+        assertEquals("КОНЦОВКА: ОДИНОЧЕСТВО", EchoesOfZeroEndingScene.endingForRelationship(-2).first)
+        assertEquals("КОНЦОВКА: НЕИЗВЕСТНОСТЬ", EchoesOfZeroEndingScene.endingForRelationship(0).first)
+    }
+
+    @Test
+    fun endingTextIsPresentForEveryRoute() {
+        listOf(-2, 0, 2).forEach { relationship ->
+            val ending = EchoesOfZeroEndingScene.endingForRelationship(relationship)
+            assertEquals(true, ending.second.isNotBlank())
+        }
+    }
+}
