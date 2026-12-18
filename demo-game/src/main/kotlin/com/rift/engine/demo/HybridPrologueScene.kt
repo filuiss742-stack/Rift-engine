@@ -222,7 +222,7 @@ class HybridPrologueScene : Scene() {
         if (event.type == PointerEventType.DOWN) {
             if (phase == Phase.INTRO) beginApartment()
             else if (dialogueOpen) showUse = true
-            else if (phase == Phase.FANTASY_WAKE) showUse = true
+            else if (phase == Phase.FANTASY_WAKE || phase == Phase.COMPLETE) showUse = true
         }
         super.onPointer(event)
     }
