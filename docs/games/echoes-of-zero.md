@@ -6,7 +6,7 @@ A compact, complete campaign built on Rift Engine's shared Kotlin runtime.
 
 1. **Title screen** — controls and a clear new-game entry point.
 2. **The Crack / Earth** — the existing hybrid 3D apartment and city prologue, with object interactions and authored dialogue.
-3. **The Other Side** — the existing ruined-camp encounter, telegraphed enemy attack, attack/dodge tutorial, and first rift.
+3. **The Other Side** — the ruined-camp encounter, attack/dodge tutorial, enemy telegraphs, player health, incoming damage, defeat state, retry, and the first rift.
 4. **The Trial** — a top-down boss encounter against the golem. At half health it enters an enraged second phase with faster, wider, harder strikes. The NPC conversation changes the relationship route.
 5. **The Dungeon** — a side-view traversal sequence with physics, blockers, a jump, and an exit.
 6. **Epilogue** — a complete route-dependent ending based on the player's choice.
@@ -30,7 +30,7 @@ A compact, complete campaign built on Rift Engine's shared Kotlin runtime.
 - Relationship <= -1: **Loneliness**.
 - Otherwise: **Unknown**.
 
-The title screen offers Continue when a saved campaign exists. Every gameplay scene has a pause overlay with resume, return-to-title, control reference, and a persistent difficulty setting (Story, Normal, Hard). The prologue stores its current stage and completed morning/street objectives after each interaction, so Continue restores the apartment or street task list instead of restarting the chapter. Entering the fantasy camp is a checkpoint; resuming there restarts the encounter from its beginning. The relationship choice, golem defeat, dungeon transition, and ending are also checkpointed. Continue resumes the saved chapter; an interrupted boss fight restarts from the trial checkpoint, and an interrupted dungeon traversal restarts at the dungeon entrance. Checkpoints store shared primitive GameState, not exact actor positions or transient combat timers. Persistence across app restarts depends on the platform host's persistent SaveStore.
+The title screen offers Continue when a saved campaign exists. Every gameplay scene has a pause overlay with resume, return-to-title, control reference, and a persistent difficulty setting (Story, Normal, Hard). The prologue stores its current stage and completed morning/street objectives after each interaction, so Continue restores the apartment or street task list instead of restarting the chapter. Entering the fantasy camp is a checkpoint; resuming there restarts the encounter from its beginning. The relationship choice, golem defeat, dungeon transition, and ending are also checkpointed. The ruined-camp fight is replayed from its start after a defeat or app restart; incoming strikes deal damage only if the player remains in range and is not dodging. Continue resumes the saved chapter; an interrupted boss fight restarts from the trial checkpoint, and an interrupted dungeon traversal restarts at the dungeon entrance. Checkpoints store shared primitive GameState, not exact actor positions or transient combat timers. Persistence across app restarts depends on the platform host's persistent SaveStore.
 
 ## Runtime boundaries
 
