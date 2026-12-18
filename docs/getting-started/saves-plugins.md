@@ -26,7 +26,14 @@ engine.loadGameState("slot-1")
 
 `GameStateCodec` encodes booleans, integers, longs, finite floats/doubles, and strings. The decoder enforces a format version, size and entry limits, and rejects malformed data without partially replacing the current state. `saveGameState` and `loadGameState` use the host-provided SaveStore. Call them at a safe game-loop boundary.
 
-This is not scene/entity serialization, automatic checkpointing, save migration tooling, or cloud synchronization. The default `InMemorySaveStore` still loses data after the process ends.
+The active `Scene` also exposes `saveGameState(slot)` and `loadGameState(slot)`. These delegate to the host runtime's GameEngine callbacks, so a scene can write a small campaign checkpoint without depending on Android, AWT, or a platform storage implementation:
+
+```kotlin
+gameState.putString("campaign.chapter", "dungeon")
+saveGameState("campaign-slot")
+```
+
+This stores the shared primitive GameState, not scene/entity positions or transient combat timers. Games should define explicit checkpoint boundaries and restore the appropriate scene from the saved chapter. The default `InMemorySaveStore` still loses data after the process ends; persistent behavior depends on the platform host's SaveStore.
 
 ## Create a basic plugin
 
