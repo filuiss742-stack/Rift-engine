@@ -364,6 +364,7 @@ class CombatTrialScene : Scene() {
 
 /** Side-view mini-zone with physics jump, blockers, platforms, a zoomed camera and route-dependent return. */
 class DungeonTrialScene : Scene() {
+    private val pauseMenu = GamePauseMenu(this) { requestSceneChange(EchoesOfZeroMenuScene()) }
     internal val player = GameObject(72f, 452f, 44f, 54f)
     private var touchJump = false
     private var touchInteract = false
@@ -379,6 +380,7 @@ class DungeonTrialScene : Scene() {
         input.bindKey("right", EngineKey.D); input.bindKey("right", EngineKey.RIGHT)
         input.bindKey("jump", EngineKey.SPACE); input.bindKey("jump", EngineKey.W); input.bindKey("jump", EngineKey.UP)
         input.bindKey("interact", EngineKey.E)
+        input.bindKey("pause", EngineKey.ESCAPE)
         player.movementProfile = PlatformerMovementProfile(215f, 0f, 470f, 920f)
         physics.gravityX = 0f; physics.gravityY = 1020f
         physics.addBody(player, PhysicsBodyType.DYNAMIC)
@@ -388,10 +390,12 @@ class DungeonTrialScene : Scene() {
         val platform = GameObject(590f, 410f, 150f, 18f); physics.addBody(platform, PhysicsBodyType.STATIC); add(platform)
         val b3 = GameObject(820f, 468f, 72f, 52f); physics.addBody(b3, PhysicsBodyType.STATIC); add(b3)
         add(player); ui.add(status); ui.add(hint); ui.add(stick); ui.add(jump); ui.add(use)
+        pauseMenu.attach(ui)
         camera.zoom = 1.16f
     }
 
     override fun onEnter() {
+        pauseMenu.onEnter()
         // Avoid attaching another animator when this same scene instance is revisited.
         if (animator != null) return
         val texture = assets?.loadTexture("rift.trial.sheet", "sprites/rift_trial_sheet.png") ?: return
@@ -401,6 +405,15 @@ class DungeonTrialScene : Scene() {
     }
 
     override fun update(deltaSeconds: Float) {
+        if (input.wasPressed("pause")) {
+            pauseMenu.toggle()
+            ui.update(deltaSeconds)
+            return
+        }
+        if (pauseMenu.isPaused) {
+            ui.update(deltaSeconds)
+            return
+        }
         val horizontal = ((if (input.isDown("right")) 1f else 0f) - (if (input.isDown("left")) 1f else 0f) + stick.axisX).coerceIn(-1f,1f)
         val jumping = input.wasPressed("jump") || touchJump; touchJump = false
         player.movementInput = MovementInput(horizontal = horizontal, jumpPressed = jumping)
