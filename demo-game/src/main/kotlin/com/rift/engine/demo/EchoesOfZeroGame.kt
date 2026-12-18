@@ -117,7 +117,7 @@ class EchoesOfZeroEndingScene : Scene() {
         val center = context.width * 0.5f
         context.drawRoundRect(center - 155f, 30f, center + 155f, 88f, 28f, 0xFF351527.toInt())
         context.drawLine(center - 120f, 58f, center + 120f, 58f, 0xFFFF456D.toInt(), 3f)
-        context.drawText("ZERO EDGE", center - 64f, 76f, 0xFFFFC2D1.toInt(), 14f, true)
+        context.drawText("ECHOES OF ZERO", center - 76f, 76f, 0xFFFFC2D1.toInt(), 14f, true)
         super.render(context)
     }
 
@@ -129,7 +129,7 @@ class EchoesOfZeroEndingScene : Scene() {
     private fun wrapEnding(value: String): List<String> {
         val lines = mutableListOf<String>()
         var line = ""
-        value.replace("\\n", " ").split(Regex("\\s+")).forEach { word ->
+        value.replace('\n', ' ').split(Regex("\\s+")).forEach { word ->
             val candidate = if (line.isEmpty()) word else "$line $word"
             if (candidate.length > 76 && line.isNotEmpty()) {
                 lines += line
