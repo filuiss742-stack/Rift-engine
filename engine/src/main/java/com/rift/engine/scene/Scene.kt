@@ -33,6 +33,8 @@ abstract class Scene {
         internal set
     internal var diagnostics: DiagnosticReporter? = null
     private var sceneTransitionRequester: ((Scene) -> Unit)? = null
+    private var saveStateRequester: ((String) -> Boolean)? = null
+    private var loadStateRequester: ((String) -> Boolean)? = null
 
     protected val objects = mutableListOf<GameObject>()
     private val renderOrder = mutableListOf<GameObject>()
@@ -98,7 +100,9 @@ abstract class Scene {
         sharedState: GameState,
         assetManager: AssetManager,
         audioManager: AudioManager,
-        transitionRequester: (Scene) -> Unit
+        transitionRequester: (Scene) -> Unit,
+        saveRequester: ((String) -> Boolean)? = null,
+        loadRequester: ((String) -> Boolean)? = null
     ) {
         check(!disposed) { "Cannot attach a disposed Scene to a runtime." }
         diagnostics = reporter
@@ -108,6 +112,8 @@ abstract class Scene {
         assets = assetManager
         audio = audioManager
         sceneTransitionRequester = transitionRequester
+        saveStateRequester = saveRequester
+        loadStateRequester = loadRequester
         objects.forEach { it.diagnostics = reporter }
         pendingAdds.forEach { it.diagnostics = reporter }
     }
@@ -116,6 +122,14 @@ abstract class Scene {
      * Requests a safe transition after the current scene callback completes.
      * Shared GameState, assets, and audio services are retained by the manager.
      */
+    /** Saves the shared primitive game state through the platform host's SaveStore. */
+    fun saveGameState(slot: String): Boolean =
+        saveStateRequester?.invoke(slot) ?: false
+
+    /** Loads a previously saved shared game state through the platform host's SaveStore. */
+    fun loadGameState(slot: String): Boolean =
+        loadStateRequester?.invoke(slot) ?: false
+
     fun requestSceneChange(nextScene: Scene) {
         check(!disposed) { "Cannot request transitions from a disposed Scene." }
         val requester = sceneTransitionRequester
@@ -168,6 +182,8 @@ abstract class Scene {
         }
         renderOrder.clear()
         sceneTransitionRequester = null
+        saveStateRequester = null
+        loadStateRequester = null
         assets = null
         audio = null
         diagnostics = null
