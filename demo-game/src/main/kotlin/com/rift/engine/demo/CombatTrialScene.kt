@@ -380,7 +380,7 @@ class DungeonTrialScene : Scene() {
                 relation <= -1 -> "BITTER ENDING — DISTANCE"
                 else -> "NEUTRAL ENDING — UNCERTAIN"
             })
-            requestSceneChange(CombatTrialScene())
+            requestSceneChange(EchoesOfZeroEndingScene())
         }
         status.text = if (gameState.boolean("dungeon.cleared")) "DUNGEON CLEARED" else "DUNGEON TRIAL • CAMERA ZOOM 1.16x"
     }
