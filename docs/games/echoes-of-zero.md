@@ -21,6 +21,7 @@ A compact, complete campaign built on Rift Engine's shared Kotlin runtime.
 | Dodge | Shift | DODGE |
 | Skill | Q | SKILL |
 | Jump | Space / W / Up | JUMP |
+| Pause / settings | Esc | Pause button |
 | Retry / start | Enter / R | On-screen buttons |
 
 ## Endings
@@ -29,7 +30,7 @@ A compact, complete campaign built on Rift Engine's shared Kotlin runtime.
 - Relationship <= -1: **Loneliness**.
 - Otherwise: **Unknown**.
 
-The title screen offers Continue when a saved campaign exists. Checkpoints are written after the prologue, the relationship choice, the golem encounter, the dungeon transition, and the ending. Continue resumes the saved chapter; an interrupted boss fight restarts from the trial checkpoint, and an interrupted dungeon traversal restarts at the dungeon entrance. Checkpoints store shared primitive GameState, not exact actor positions or transient combat timers. Persistence across app restarts depends on the platform host's persistent SaveStore.
+The title screen offers Continue when a saved campaign exists. Every gameplay scene has a pause overlay with resume, return-to-title, control reference, and music-volume settings. Checkpoints are written after the prologue, the relationship choice, the golem encounter, the dungeon transition, and the ending. Continue resumes the saved chapter; an interrupted boss fight restarts from the trial checkpoint, and an interrupted dungeon traversal restarts at the dungeon entrance. Checkpoints store shared primitive GameState, not exact actor positions or transient combat timers. Persistence across app restarts depends on the platform host's persistent SaveStore.
 
 ## Runtime boundaries
 
