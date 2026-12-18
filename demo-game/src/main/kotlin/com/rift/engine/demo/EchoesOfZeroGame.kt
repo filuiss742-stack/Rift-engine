@@ -148,6 +148,9 @@ class EchoesOfZeroEndingScene : Scene() {
 
     private fun restartCampaign() {
         gameState.clear()
+        gameState.putBoolean("campaign.started", true)
+        gameState.putString("campaign.chapter", "prologue")
+        saveGameState("echoes-of-zero")
         requestSceneChange(HybridPrologueScene())
     }
 
