@@ -109,9 +109,85 @@ class HybridPrologueScene : Scene() {
             "prologue.heroine.legacy-idle",
             "prologue/characters/heroine/heroine_idle.png"
         )
-        buildApartment()
-        phase = Phase.INTRO
         pauseMenu.onEnter()
+        loadGameState("echoes-of-zero")
+        restoreProgress()
+    }
+
+    /**
+     * The prologue is a real checkpointed chapter: leaving the app or returning
+     * to the title must not silently erase the morning/street objectives.
+     */
+    private fun persistProgress() {
+        gameState.putString("campaign.prologue.phase", phase.name)
+        gameState.putBoolean("campaign.prologue.returned_home", returnedHome)
+        gameState.putBoolean("campaign.prologue.apartment.phone", "phone" in apartmentTasks)
+        gameState.putBoolean("campaign.prologue.apartment.fridge", "fridge" in apartmentTasks)
+        gameState.putBoolean("campaign.prologue.apartment.tv", "tv" in apartmentTasks)
+        gameState.putBoolean("campaign.prologue.street.busstop", "busstop" in streetTasks)
+        gameState.putBoolean("campaign.prologue.street.shop", "shop" in streetTasks)
+        gameState.putString("campaign.chapter", "prologue")
+        saveGameState("echoes-of-zero")
+    }
+
+    private fun restoreProgress() {
+        returnedHome = gameState.boolean("campaign.prologue.returned_home")
+        if (gameState.boolean("campaign.prologue.apartment.phone")) apartmentTasks.add("phone")
+        if (gameState.boolean("campaign.prologue.apartment.fridge")) apartmentTasks.add("fridge")
+        if (gameState.boolean("campaign.prologue.apartment.tv")) apartmentTasks.add("tv")
+        if (gameState.boolean("campaign.prologue.street.busstop")) streetTasks.add("busstop")
+        if (gameState.boolean("campaign.prologue.street.shop")) streetTasks.add("shop")
+
+        when (gameState.string("campaign.prologue.phase", "INTRO")) {
+            "APARTMENT" -> {
+                buildApartment()
+                phase = Phase.APARTMENT
+                beginRestoredGameplay()
+            }
+            "STREET" -> {
+                buildStreet()
+                phase = Phase.STREET
+                beginRestoredGameplay()
+            }
+            "FANTASY_CAMP", "FANTASY_WAKE" -> {
+                phase = Phase.FANTASY_CAMP
+                heroPosition = Vector3(0f, 0f, 1.8f)
+                fantasyStart = heroPosition
+                combatStarted = false
+                enemyHealth = 3
+                enemyAttackTimer = 2.2f
+                enemyTelegraph = 0f
+                buildFantasyControls()
+                startDialogue(listOf(
+                    "Лиза" to "Я снова здесь. Нужно найти выход из этих руин.",
+                    "Лиза" to "Красная трещина всё ещё где-то рядом."
+                ))
+            }
+            else -> {
+                buildApartment()
+                phase = Phase.INTRO
+                introTime = 0f
+            }
+        }
+    }
+
+    private fun beginRestoredGameplay() {
+        joystick.visible = true
+        useButton.visible = true
+        objective.visible = true
+        hint.visible = true
+        updateObjective()
+        startDialogue(listOf("Лиза" to "Так. Продолжим с того места, где остановилась."))
+    }
+
+    private fun buildFantasyControls() {
+        joystick.visible = true
+        useButton.visible = true
+        attackButton.visible = true
+        dodgeButton.visible = true
+        objective.visible = true
+        hint.visible = true
+        updateObjective()
     }
 
     override fun update(deltaSeconds: Float) {
@@ -232,6 +308,7 @@ class HybridPrologueScene : Scene() {
     private fun beginApartment() {
         if (phase != Phase.INTRO) return
         phase = Phase.APARTMENT
+        persistProgress()
         fade = 0.7f
         joystick.visible = true; useButton.visible = true
         objective.visible = true; hint.visible = true
@@ -310,6 +387,7 @@ class HybridPrologueScene : Scene() {
                         "Лиза" to "Хотя какое мне дело до их экспериментов?.."
                     )) {
                         phase=Phase.FANTASY_WAKE; fade=1f
+                        persistProgress()
                         heroPosition=Vector3(0f,0f,1.8f)
                         fantasyStart=heroPosition
                         combatStarted=false; enemyHealth=3; enemyAttackTimer=2.2f; enemyTelegraph=0f
@@ -319,10 +397,13 @@ class HybridPrologueScene : Scene() {
                         props=emptyList(); meshes=emptyList()
                     }
                 } else showToast("Сначала закончи день.")
-                "exit" -> if (apartmentTasks.containsAll(setOf("phone","fridge","tv"))) buildStreet()
-                    else showToast("Телефон, завтрак и новости. Обычное утро.")
+                "exit" -> if (apartmentTasks.containsAll(setOf("phone","fridge","tv"))) {
+                    buildStreet()
+                    persistProgress()
+                } else showToast("Телефон, завтрак и новости. Обычное утро.")
                 "phone" -> {
                     apartmentTasks.add("phone")
+                    persistProgress()
                     startDialogue(listOf(
                         "Сообщение • Аня" to "Ты сегодня вообще собираешься выйти из дома? Или опять объявишься, когда все уже разойдутся?",
                         "Лиза" to "Я выйду. Просто у меня талант собираться ровно столько, сколько нужно, чтобы опоздать.",
@@ -331,6 +412,7 @@ class HybridPrologueScene : Scene() {
                 }
                 "fridge" -> {
                     apartmentTasks.add("fridge")
+                    persistProgress()
                     startDialogue(listOf(
                         "Лиза" to "Кофе, тост и обещание начать нормально питаться с понедельника.",
                         "Лиза" to "Какого именно понедельника — история умалчивает."
@@ -338,6 +420,7 @@ class HybridPrologueScene : Scene() {
                 }
                 "tv" -> {
                     apartmentTasks.add("tv")
+                    persistProgress()
                     startDialogue(listOf(
                         "Ведущая" to "Главная новость дня: исследовательский институт подтвердил успешное открытие так называемого нейтрального пространства.",
                         "Ведущая" to "По словам учёных, область не принадлежит ни одному из известных физических регионов. Сейчас специалисты изучают её свойства и просят граждан не приближаться к лабораторному комплексу.",
@@ -350,6 +433,7 @@ class HybridPrologueScene : Scene() {
             Phase.STREET -> when (nearest.id) {
                 "home" -> if (streetTasks.size>=2) {
                     returnedHome=true; buildApartment()
+                    persistProgress()
                     startDialogue(listOf(
                         "Аня • сообщение" to "Ты пропала. Всё нормально?",
                         "Лиза" to "Да. Просто день какой-то длинный.",
@@ -358,10 +442,12 @@ class HybridPrologueScene : Scene() {
                 } else showToast("Пройдись до остановки и загляни в магазин.")
                 "busstop" -> {
                     streetTasks.add("busstop")
+                    persistProgress()
                     startDialogue(listOf("Лиза" to "Автобус опять задерживается. Удивительно. Мир меняется, а это — никогда."))
                 }
                 "shop" -> {
                     streetTasks.add("shop")
+                    persistProgress()
                     startDialogue(listOf(
                         "Продавец" to "Пакет нужен?",
                         "Лиза" to "Нет, спасибо. Я и так стараюсь не приносить домой лишнего.",
@@ -613,6 +699,7 @@ class HybridPrologueScene : Scene() {
                 "Лиза" to "Я просто хотела проснуться. Почему это происходит со мной?"
             )) {
                 phase=Phase.COMPLETE
+                persistProgress()
                 joystick.visible=false; useButton.visible=false; attackButton.visible=false; dodgeButton.visible=false
                 objective.visible=false; hint.visible=false
                 endLabel.text="ПРОЛОГ ЗАВЕРШЁН"
