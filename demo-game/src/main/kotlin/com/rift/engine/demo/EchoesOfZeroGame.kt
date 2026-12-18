@@ -273,14 +273,12 @@ internal class GamePauseMenu(
 
     fun toggle() {
         isPaused = !isPaused
-        settingsVisible = false
         pausePanel.visible = isPaused
         settingsPanel.visible = false
     }
 
     private fun resume() {
         isPaused = false
-        settingsVisible = false
         pausePanel.visible = false
         settingsPanel.visible = false
     }
@@ -291,7 +289,6 @@ internal class GamePauseMenu(
     }
 
     private fun closeSettings() {
-        settingsVisible = false
         settingsPanel.visible = false
         pausePanel.visible = isPaused
     }
