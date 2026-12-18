@@ -192,7 +192,6 @@ internal class GamePauseMenu(
 ) {
     var isPaused: Boolean = false
         private set
-    private var settingsVisible = false
     private var difficulty = 1
 
     private val toggleButton = UiButton(
@@ -265,7 +264,6 @@ internal class GamePauseMenu(
 
     fun onEnter() {
         isPaused = false
-        settingsVisible = false
         pausePanel.visible = false
         settingsPanel.visible = false
         toggleButton.visible = true
@@ -288,7 +286,6 @@ internal class GamePauseMenu(
     }
 
     private fun openSettings() {
-        settingsVisible = true
         pausePanel.visible = false
         settingsPanel.visible = true
     }
