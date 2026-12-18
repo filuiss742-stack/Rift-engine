@@ -33,6 +33,7 @@ class HybridPrologueScene : Scene() {
     )
 
     private val renderer = Software3DRenderer()
+    private val pauseMenu = GamePauseMenu(this) { requestSceneChange(EchoesOfZeroMenuScene()) }
     private var phase = Phase.INTRO
     private var introTime = 0f
     private var fade = 0f
@@ -91,11 +92,12 @@ class HybridPrologueScene : Scene() {
         input.bindKey("forward", EngineKey.W); input.bindKey("forward", EngineKey.UP)
         input.bindKey("back", EngineKey.S); input.bindKey("back", EngineKey.DOWN)
         input.bindKey("use", EngineKey.E); input.bindKey("use", EngineKey.ENTER)
-        input.bindKey("skip", EngineKey.ESCAPE)
+        input.bindKey("pause", EngineKey.ESCAPE)
         input.bindKey("attack", EngineKey.SPACE)
         input.bindKey("dodge", EngineKey.SHIFT)
         ui.add(objective); ui.add(hint); ui.add(toast); ui.add(joystick); ui.add(useButton)
         ui.add(dialogueName); ui.add(dialogueText); ui.add(attackButton); ui.add(dodgeButton); ui.add(endLabel)
+        pauseMenu.attach(ui)
         objective.visible = false; hint.visible = false; toast.visible = false
         dialogueName.visible = false; dialogueText.visible = false
         joystick.visible = false; useButton.visible = false; attackButton.visible = false; dodgeButton.visible = false
@@ -109,6 +111,7 @@ class HybridPrologueScene : Scene() {
         )
         buildApartment()
         phase = Phase.INTRO
+        pauseMenu.onEnter()
         playWorldMusic("world.thea", "procedural:thea")
     }
 
@@ -119,14 +122,23 @@ class HybridPrologueScene : Scene() {
     private fun playWorldMusic(id: String, path: String) {
         val manager = audio ?: return
         if (id !in manager.loadedMusicIds() && manager.loadMusic(id, path) == null) return
-        manager.setMusicVolume(0.42f)
+        manager.setMusicVolume(gameState.float("settings.musicVolume", 0.42f).coerceIn(0f, 1f))
         manager.playMusic(id, looping = true)
     }
 
     override fun update(deltaSeconds: Float) {
+        if (input.wasPressed("pause")) {
+            pauseMenu.toggle()
+            ui.update(deltaSeconds)
+            return
+        }
+        if (pauseMenu.isPaused) {
+            ui.update(deltaSeconds)
+            return
+        }
         if (phase == Phase.INTRO) {
             introTime += deltaSeconds
-            if (input.wasPressed("skip") || input.wasPressed("use") || introTime >= 5.5f) beginApartment()
+            if (input.wasPressed("use") || introTime >= 5.5f) beginApartment()
             return
         }
         if (dialogueOpen) {
