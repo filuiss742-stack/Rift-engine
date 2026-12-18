@@ -137,6 +137,26 @@ class GameEngineTest {
     }
 
     @Test
+    fun activeSceneCanSaveAndRestoreTheSharedCheckpoint() {
+        val engine = GameEngine()
+        val scene = object : Scene() {
+            fun saveCheckpoint(): Boolean = saveGameState("echoes-of-zero")
+            fun loadCheckpoint(): Boolean = loadGameState("echoes-of-zero")
+        }
+        engine.scenes.setInitialScene(scene)
+        scene.gameState.putInt("campaign.chapter-index", 3)
+        scene.gameState.putString("campaign.chapter", "dungeon")
+
+        assertTrue(scene.saveCheckpoint())
+        scene.gameState.clear()
+        assertTrue(scene.loadCheckpoint())
+
+        assertEquals(3, scene.gameState.int("campaign.chapter-index"))
+        assertEquals("dungeon", scene.gameState.string("campaign.chapter"))
+        engine.close()
+    }
+
+    @Test
     fun invalidSaveDoesNotPartiallyReplaceCurrentState() {
         val engine = GameEngine()
         engine.scenes.gameState.putInt("coins", 12)
