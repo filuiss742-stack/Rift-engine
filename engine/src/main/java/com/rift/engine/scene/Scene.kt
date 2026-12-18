@@ -118,10 +118,6 @@ abstract class Scene {
         pendingAdds.forEach { it.diagnostics = reporter }
     }
 
-    /**
-     * Requests a safe transition after the current scene callback completes.
-     * Shared GameState, assets, and audio services are retained by the manager.
-     */
     /** Saves the shared primitive game state through the platform host's SaveStore. */
     fun saveGameState(slot: String): Boolean =
         saveStateRequester?.invoke(slot) ?: false
@@ -130,6 +126,10 @@ abstract class Scene {
     fun loadGameState(slot: String): Boolean =
         loadStateRequester?.invoke(slot) ?: false
 
+    /**
+     * Requests a safe transition after the current scene callback completes.
+     * Shared GameState, assets, and audio services are retained by the manager.
+     */
     fun requestSceneChange(nextScene: Scene) {
         check(!disposed) { "Cannot request transitions from a disposed Scene." }
         val requester = sceneTransitionRequester
