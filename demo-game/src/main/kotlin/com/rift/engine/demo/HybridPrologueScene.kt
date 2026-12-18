@@ -47,6 +47,9 @@ class HybridPrologueScene : Scene() {
     private var touchAttack = false
     private var touchDodge = false
     private var enemyHealth = 3
+    private var heroHealth = 100
+    private var heroHitCooldown = 0f
+    private var heroDefeated = false
     private var fantasyStart = Vector3.ZERO
     private var combatStarted = false
     private var enemyAttackTimer = 2.2f
@@ -85,6 +88,8 @@ class HybridPrologueScene : Scene() {
     private val attackButton = VirtualButton(700f, 465f, 92f, 76f, "HIT", onPressed = { touchAttack = true })
     private val dodgeButton = VirtualButton(802f, 382f, 92f, 76f, "DODGE", onPressed = { touchDodge = true })
     private val endLabel = UiLabel(120f, 250f, 720f, 84f, "", 0xFFFFFFFF.toInt(), 24f, true)
+    private val fantasyHealth = UiLabel(18f, 76f, 360f, 26f, "ЛИЗА • HP 100", 0xFFFFD6A5.toInt(), 16f, true)
+    private val fantasyDefeat = UiLabel(180f, 230f, 600f, 92f, "ПОРАЖЕНИЕ\nR — ПОВТОРИТЬ БОЙ", 0xFFFFA0A0.toInt(), 25f, true)
 
     init {
         input.bindKey("left", EngineKey.A); input.bindKey("left", EngineKey.LEFT)
@@ -95,13 +100,17 @@ class HybridPrologueScene : Scene() {
         input.bindKey("pause", EngineKey.ESCAPE)
         input.bindKey("attack", EngineKey.SPACE)
         input.bindKey("dodge", EngineKey.SHIFT)
+        input.bindKey("restart", EngineKey.R)
         ui.add(objective); ui.add(hint); ui.add(toast); ui.add(joystick); ui.add(useButton)
         ui.add(dialogueName); ui.add(dialogueText); ui.add(attackButton); ui.add(dodgeButton); ui.add(endLabel)
+        ui.add(fantasyHealth); ui.add(fantasyDefeat)
         pauseMenu.attach(ui)
         objective.visible = false; hint.visible = false; toast.visible = false
         dialogueName.visible = false; dialogueText.visible = false
         joystick.visible = false; useButton.visible = false; attackButton.visible = false; dodgeButton.visible = false
         endLabel.visible = false
+        fantasyHealth.visible = false
+        fantasyDefeat.visible = false
     }
 
     override fun onEnter() {
@@ -155,8 +164,16 @@ class HybridPrologueScene : Scene() {
                 fantasyStart = heroPosition
                 combatStarted = false
                 enemyHealth = 3
+                heroHealth = 100
+                heroHitCooldown = 0f
+                heroDefeated = false
+                fantasyDefeat.visible = false
                 enemyAttackTimer = 2.2f
                 enemyTelegraph = 0f
+                heroHealth = 100
+                heroHitCooldown = 0f
+                heroDefeated = false
+                fantasyDefeat.visible = false
                 buildFantasyControls()
                 startDialogue(listOf(
                     "Лиза" to "Я снова здесь. Нужно найти выход из этих руин.",
@@ -187,6 +204,9 @@ class HybridPrologueScene : Scene() {
         dodgeButton.visible = true
         objective.visible = true
         hint.visible = true
+        fantasyHealth.visible = true
+        fantasyHealth.text = "ЛИЗА • HP $heroHealth"
+        fantasyDefeat.visible = heroDefeated
         updateObjective()
     }
 
@@ -229,6 +249,11 @@ class HybridPrologueScene : Scene() {
             return
         }
         if (phase == Phase.FANTASY_CAMP) {
+            if (heroDefeated) {
+                if (input.wasPressed("restart") || input.wasPressed("use") || showUse) restartFantasyEncounter()
+                showUse = false
+                return
+            }
             updateFantasyCombat(deltaSeconds)
             return
         }
@@ -571,6 +596,8 @@ class HybridPrologueScene : Scene() {
             Phase.STREET -> { objective.text="ЗЕМЛЯ • ГОРОД"; hint.text="Остановка и магазин (" + streetTasks.size + "/2), затем возвращайся домой." }
             Phase.FANTASY_CAMP -> {
                 objective.text="НЕИЗВЕСТНЫЙ МИР • РУИНЫ"
+                fantasyHealth.visible = true
+                fantasyHealth.text = "ЛИЗА • HP $heroHealth"
                 hint.text=when {
                     !combatStarted -> "Осмотрись и отойди от костра. WASD или виртуальный стик."
                     enemyHealth>0 -> "SPACE / HIT — атака • SHIFT / DODGE — уклонение"
@@ -621,7 +648,27 @@ class HybridPrologueScene : Scene() {
         dialogueText.text = dialogueLines[dialogueIndex].second
     }
 
+    private fun restartFantasyEncounter() {
+        heroHealth = 100
+        heroHitCooldown = 0f
+        heroDefeated = false
+        enemyHealth = 3
+        enemyAttackTimer = 1.6f
+        enemyTelegraph = 0f
+        dodgeTimer = 0f
+        attackCooldown = 0f
+        glitchTriggered = false
+        glitchTimer = 0f
+        combatStarted = true
+        heroPosition = Vector3(0f, 0f, 1.8f)
+        fantasyStart = heroPosition
+        fantasyDefeat.visible = false
+        buildFantasyControls()
+        startDialogue(listOf("Лиза" to "Нужно следить за его замахом. Я могу уклониться в последний момент."))
+    }
+
     private fun updateFantasyCombat(delta: Float) {
+        heroHitCooldown = (heroHitCooldown - delta).coerceAtLeast(0f)
         if (toastTimer > 0f) {
             toastTimer = (toastTimer - delta).coerceAtLeast(0f)
             toast.visible = toastTimer > 0f
@@ -682,8 +729,21 @@ class HybridPrologueScene : Scene() {
             if (enemyTelegraph>0f) {
                 enemyTelegraph-=delta
                 if (enemyTelegraph<=0f) {
-                    if (distanceToEnemy<2.8f && dodgeTimer<=0f) {
-                        startDialogue(listOf("Лиза" to "Ай! Оно собирается перед ударом — можно успеть уйти с линии атаки."))
+                    if (distanceToEnemy<2.8f && dodgeTimer<=0f && heroHitCooldown<=0f) {
+                        heroHealth = (heroHealth - 25).coerceAtLeast(0)
+                        heroHitCooldown = 0.75f
+                        fantasyHealth.text = "ЛИЗА • HP $heroHealth"
+                        if (heroHealth <= 0) {
+                            heroDefeated = true
+                            fantasyDefeat.visible = true
+                            joystick.visible = false
+                            useButton.visible = true
+                            attackButton.visible = false
+                            dodgeButton.visible = false
+                            showToast("Удар оказался слишком сильным. Попробуй ещё раз.")
+                        } else {
+                            showToast("Получен удар! HP: $heroHealth")
+                        }
                     }
                     enemyAttackTimer=2.6f
                 }
