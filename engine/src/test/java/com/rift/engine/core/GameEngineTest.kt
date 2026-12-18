@@ -157,6 +157,22 @@ class GameEngineTest {
     }
 
     @Test
+    fun sceneCheckpointCallbacksSurviveAQueuedSceneTransition() {
+        val engine = GameEngine()
+        val first = object : Scene() {}
+        val second = object : Scene() {
+            fun saveCheckpoint(): Boolean = saveGameState("transition-checkpoint")
+        }
+        engine.scenes.setInitialScene(first)
+        engine.scenes.changeScene(second)
+        engine.update(1f / 60f)
+        second.gameState.putString("campaign.chapter", "dungeon")
+
+        assertTrue(second.saveCheckpoint())
+        engine.close()
+    }
+
+    @Test
     fun invalidSaveDoesNotPartiallyReplaceCurrentState() {
         val engine = GameEngine()
         engine.scenes.gameState.putInt("coins", 12)
