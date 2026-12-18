@@ -30,9 +30,19 @@ class SceneManager(
     val gameState = GameState()
 
     private val pendingScenes = ConcurrentLinkedQueue<Scene>()
+    private var saveStateRequester: ((String) -> Boolean)? = null
+    private var loadStateRequester: ((String) -> Boolean)? = null
     private val heldKeys = mutableSetOf<Int>()
     private val knownScenes = Collections.newSetFromMap(IdentityHashMap<Scene, Boolean>())
     @Volatile private var closed = false
+
+    internal fun setStatePersistence(
+        saveRequester: (String) -> Boolean,
+        loadRequester: (String) -> Boolean
+    ) {
+        saveStateRequester = saveRequester
+        loadStateRequester = loadRequester
+    }
 
     @Synchronized
     fun setInitialScene(scene: Scene) {
@@ -41,7 +51,10 @@ class SceneManager(
         if (current == null && pendingScenes.isEmpty()) {
             current = scene
             knownScenes.add(scene)
-            scene.attachRuntime(diagnostics, gameState, assets, audio, ::changeScene)
+            scene.attachRuntime(
+                diagnostics, gameState, assets, audio, ::changeScene,
+                saveStateRequester, loadStateRequester
+            )
             scene.input.reset()
             safe("scene.onEnter") {
                 scene.onEnter()
