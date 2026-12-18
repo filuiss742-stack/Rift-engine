@@ -170,10 +170,6 @@ class HybridPrologueScene : Scene() {
                 fantasyDefeat.visible = false
                 enemyAttackTimer = 2.2f
                 enemyTelegraph = 0f
-                heroHealth = 100
-                heroHitCooldown = 0f
-                heroDefeated = false
-                fantasyDefeat.visible = false
                 buildFantasyControls()
                 startDialogue(listOf(
                     "Лиза" to "Я снова здесь. Нужно найти выход из этих руин.",
@@ -238,6 +234,8 @@ class HybridPrologueScene : Scene() {
                 joystick.visible = true; useButton.visible = true
                 attackButton.visible = true; dodgeButton.visible = true
                 objective.visible = true; hint.visible = true
+                fantasyHealth.visible = true
+                fantasyHealth.text = "ЛИЗА • HP $heroHealth"
                 updateObjective()
                 startDialogue(listOf(
                     "Лиза" to "Я помню, как легла спать. Это точно не моя комната.",
@@ -416,6 +414,9 @@ class HybridPrologueScene : Scene() {
                         heroPosition=Vector3(0f,0f,1.8f)
                         fantasyStart=heroPosition
                         combatStarted=false; enemyHealth=3; enemyAttackTimer=2.2f; enemyTelegraph=0f
+                        heroHealth=100; heroHitCooldown=0f; heroDefeated=false
+                        fantasyHealth.visible=true; fantasyHealth.text="ЛИЗА • HP $heroHealth"
+                        fantasyDefeat.visible=false
                         joystick.visible=false; useButton.visible=false
                         attackButton.visible=false; dodgeButton.visible=false
                         objective.visible=false; hint.visible=false; toast.visible=false
