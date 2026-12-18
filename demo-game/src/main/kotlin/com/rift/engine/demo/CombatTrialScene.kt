@@ -264,10 +264,13 @@ class CombatTrialScene : Scene() {
         }
         val dx = player.x - enemy.x; val dy = player.y - enemy.y
         val dist = sqrt(dx * dx + dy * dy)
+        val difficulty = gameState.int("settings.difficulty", 1).coerceIn(0, 2)
+        val difficultySpeed = when (difficulty) { 0 -> 0.9f; 2 -> 1.15f; else -> 1f }
+        val difficultyTempo = when (difficulty) { 0 -> 0.85f; 2 -> 1.15f; else -> 1f }
         when (enemyState) {
             EnemyState.IDLE -> {
-                enemyAttackCooldown -= dt * if (bossPhaseTwo) 1.45f else 1f
-                enemy.movementProfile = TopDownMovementProfile(if (bossPhaseTwo) 92f else 66f)
+                enemyAttackCooldown -= dt * (if (bossPhaseTwo) 1.45f else 1f) * difficultyTempo
+                enemy.movementProfile = TopDownMovementProfile((if (bossPhaseTwo) 92f else 66f) * difficultySpeed)
                 if (dist > 62f) {
                     enemy.movementInput = MovementInput(dx / dist, dy / dist)
                     enemyAnim?.play("walk", false)
@@ -277,7 +280,11 @@ class CombatTrialScene : Scene() {
                 }
                 if (enemyAttackCooldown <= 0f) {
                     enemyState = EnemyState.TELEGRAPH
-                    telegraphRemaining = if (bossPhaseTwo) 0.62f else 0.92f
+                    telegraphRemaining = when (difficulty) {
+                        0 -> if (bossPhaseTwo) 0.82f else 1.10f
+                        2 -> if (bossPhaseTwo) 0.48f else 0.72f
+                        else -> if (bossPhaseTwo) 0.62f else 0.92f
+                    }
                     enemy.movementInput = MovementInput(); enemyAnim?.play("telegraph")
                 }
             }
@@ -285,11 +292,23 @@ class CombatTrialScene : Scene() {
                 enemy.movementInput = MovementInput(); telegraphRemaining -= dt
                 if (telegraphRemaining <= 0f) {
                     enemyState = EnemyState.RECOVERY
-                    recoveryRemaining = if (bossPhaseTwo) 0.28f else 0.48f
-                    enemyAttackCooldown = if (bossPhaseTwo) 1.45f else 2.15f
+                    recoveryRemaining = when (difficulty) {
+                        0 -> if (bossPhaseTwo) 0.38f else 0.58f
+                        2 -> if (bossPhaseTwo) 0.20f else 0.38f
+                        else -> if (bossPhaseTwo) 0.28f else 0.48f
+                    }
+                    enemyAttackCooldown = (if (bossPhaseTwo) 1.45f else 2.15f) / difficultyTempo
                     enemyAnim?.play("attack")
-                    val strikeRange = if (bossPhaseTwo) 112f else 92f
-                    val strikeDamage = if (bossPhaseTwo) 35f else 25f
+                    val strikeRange = when (difficulty) {
+                        0 -> if (bossPhaseTwo) 105f else 86f
+                        2 -> if (bossPhaseTwo) 120f else 100f
+                        else -> if (bossPhaseTwo) 112f else 92f
+                    }
+                    val strikeDamage = when (difficulty) {
+                        0 -> if (bossPhaseTwo) 28f else 18f
+                        2 -> if (bossPhaseTwo) 45f else 32f
+                        else -> if (bossPhaseTwo) 35f else 25f
+                    }
                     if (dist <= strikeRange && dodgeRemaining <= 0f) playerHealth.applyDamage(strikeDamage)
                 }
             }
