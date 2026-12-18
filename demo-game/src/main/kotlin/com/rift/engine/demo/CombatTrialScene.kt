@@ -51,6 +51,7 @@ class CombatTrialScene : Scene() {
     private var playerAnim: SpriteAnimationComponent? = null
     private var enemyAnim: SpriteAnimationComponent? = null
 
+    private val pauseMenu = GamePauseMenu(this) { requestSceneChange(EchoesOfZeroMenuScene()) }
     private val stick = VirtualJoystick(22f, 458f, 112f)
     private val dodgeBtn = VirtualButton(682f, 468f, 82f, 82f, "DODGE", onPressed = { touchDodge = true })
     private val attackBtn = VirtualButton(774f, 468f, 82f, 82f, "ATTACK", onPressed = { touchAttack = true })
@@ -87,12 +88,14 @@ class CombatTrialScene : Scene() {
         input.bindKey("down", EngineKey.S); input.bindKey("down", EngineKey.DOWN)
         input.bindKey("attack", EngineKey.SPACE); input.bindKey("dodge", EngineKey.SHIFT)
         input.bindKey("restart", EngineKey.R)
+        input.bindKey("pause", EngineKey.ESCAPE)
         input.bindKey("skill", EngineKey.Q); input.bindKey("interact", EngineKey.E)
         player.movementProfile = walk
         player.addComponent(playerHealth); enemy.addComponent(enemyHealth)
         add(player); add(enemy); add(npc)
         combat.addHurtbox(enemy, teamId = "enemy")
         ui.add(hud); ui.add(hints); ui.add(endingLabel); ui.add(defeatLabel); ui.add(stick); ui.add(dodgeBtn); ui.add(attackBtn); ui.add(skillBtn); ui.add(interactBtn)
+        pauseMenu.attach(ui)
         defeatLabel.visible = false
         story.setValue("relationship", 0); dialogue.start("meet")
         panel.add(line); panel.add(help); panel.add(dismiss); panel.add(relation); panel.add(close)
@@ -101,6 +104,7 @@ class CombatTrialScene : Scene() {
     }
 
     override fun onEnter() {
+        pauseMenu.onEnter()
         loadSprites()
         playerHealth.reset(gameState.int("player.hp", 100).coerceIn(1, 100).toFloat())
         playerDefeated = false; defeatLabel.visible = false
@@ -114,6 +118,15 @@ class CombatTrialScene : Scene() {
     }
 
     override fun update(deltaSeconds: Float) {
+        if (input.wasPressed("pause")) {
+            pauseMenu.toggle()
+            ui.update(deltaSeconds)
+            return
+        }
+        if (pauseMenu.isPaused) {
+            ui.update(deltaSeconds)
+            return
+        }
         val hx = ((if (input.isDown("right")) 1f else 0f) - (if (input.isDown("left")) 1f else 0f) + stick.axisX).coerceIn(-1f, 1f)
         val hy = ((if (input.isDown("down")) 1f else 0f) - (if (input.isDown("up")) 1f else 0f) + stick.axisY).coerceIn(-1f, 1f)
         val len = sqrt(hx * hx + hy * hy)
