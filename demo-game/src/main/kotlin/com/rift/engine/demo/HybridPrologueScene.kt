@@ -114,9 +114,6 @@ class HybridPrologueScene : Scene() {
         pauseMenu.onEnter()
     }
 
-    override fun onExit() {
-    }
-
     override fun update(deltaSeconds: Float) {
         if (input.wasPressed("pause")) {
             pauseMenu.toggle()
