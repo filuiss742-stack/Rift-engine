@@ -147,6 +147,8 @@ class CombatTrialScene : Scene() {
             if (interact && distance(player, npc) < 118f) openDialogue()
             else if (interact && distance(player, 870f, 280f) < 105f) {
                 gameState.putInt("player.hp", playerHealth.currentHealth.toInt())
+                gameState.putString("campaign.chapter", "dungeon")
+                saveGameState("echoes-of-zero")
                 requestSceneChange(DungeonTrialScene())
             }
         } else player.movementInput = MovementInput()
@@ -195,6 +197,7 @@ class CombatTrialScene : Scene() {
         gameState.putInt("story.relationship", story.value("relationship"))
         gameState.putBoolean("story.mira_helped", story.hasFlag("mira_helped"))
         gameState.putBoolean("story.mira_dismissed", story.hasFlag("mira_dismissed"))
+        saveGameState("echoes-of-zero")
         line.text = dialogue.currentNode?.text ?: "..."
         help.visible = false; dismiss.visible = false; close.visible = true
         return true
@@ -312,7 +315,10 @@ class CombatTrialScene : Scene() {
     private fun onEnemyDefeated() {
         enemyDefeated = true; enemyState = EnemyState.DEFEATED
         enemyAnim?.play("hit"); enemy.movementInput = MovementInput()
-        gameState.putBoolean("trial.golem_defeated", true); rig.shake(7f, 0.22f)
+        gameState.putBoolean("trial.golem_defeated", true)
+        gameState.putString("campaign.chapter", "trial")
+        saveGameState("echoes-of-zero")
+        rig.shake(7f, 0.22f)
     }
 
     private fun loadSprites() {
@@ -396,6 +402,8 @@ class DungeonTrialScene : Scene() {
                 relation <= -1 -> "BITTER ENDING — DISTANCE"
                 else -> "NEUTRAL ENDING — UNCERTAIN"
             })
+            gameState.putString("campaign.chapter", "ending")
+            saveGameState("echoes-of-zero")
             requestSceneChange(EchoesOfZeroEndingScene())
         }
         status.text = if (gameState.boolean("dungeon.cleared")) "DUNGEON CLEARED" else "DUNGEON TRIAL • CAMERA ZOOM 1.16x"
