@@ -70,6 +70,24 @@ class CombatTrialAcceptanceTest {
         assertEquals("BITTER ENDING — DISTANCE", dismissed.endingForRelationship(-2))
     }
 
+    @Test fun difficultyChangesBossStrikeDamage() {
+        val story = CombatTrialScene()
+        story.gameState.putInt("settings.difficulty", 0)
+        story.player.x = 220f; story.player.y = 220f
+        story.enemy.x = 250f; story.enemy.y = 220f
+        story.forceEnemyTelegraph(0.001f)
+        story.update(frame)
+        assertEquals(82f, story.playerHealth.currentHealth, 0.001f)
+
+        val hard = CombatTrialScene()
+        hard.gameState.putInt("settings.difficulty", 2)
+        hard.player.x = 220f; hard.player.y = 220f
+        hard.enemy.x = 250f; hard.enemy.y = 220f
+        hard.forceEnemyTelegraph(0.001f)
+        hard.update(frame)
+        assertEquals(68f, hard.playerHealth.currentHealth, 0.001f)
+    }
+
     @Test fun dungeonGateCannotBeUsedBeforeTheGolemIsDefeated() {
         val manager = SceneManager()
         val scene = CombatTrialScene()
