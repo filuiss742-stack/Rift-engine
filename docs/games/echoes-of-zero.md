@@ -7,7 +7,7 @@ A compact, complete campaign built on Rift Engine's shared Kotlin runtime.
 1. **Title screen** — controls and a clear new-game entry point.
 2. **The Crack / Earth** — the existing hybrid 3D apartment and city prologue, with object interactions and authored dialogue.
 3. **The Other Side** — the existing ruined-camp encounter, telegraphed enemy attack, attack/dodge tutorial, and first rift.
-4. **The Trial** — the existing top-down combat encounter against the golem, with an NPC conversation and a relationship choice.
+4. **The Trial** — a top-down boss encounter against the golem. At half health it enters an enraged second phase with faster, wider, harder strikes. The NPC conversation changes the relationship route.
 5. **The Dungeon** — a side-view traversal sequence with physics, blockers, a jump, and an exit.
 6. **Epilogue** — a complete route-dependent ending based on the player's choice.
 
