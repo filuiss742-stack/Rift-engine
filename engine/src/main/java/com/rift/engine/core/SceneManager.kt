@@ -130,6 +130,8 @@ class SceneManager(
         heldKeys.clear()
         val scenesToDispose = knownScenes.toList()
         knownScenes.clear()
+        saveStateRequester = null
+        loadStateRequester = null
         scenesToDispose.forEach { scene ->
             safe("scene.dispose") { scene.disposeRuntime() }
         }
