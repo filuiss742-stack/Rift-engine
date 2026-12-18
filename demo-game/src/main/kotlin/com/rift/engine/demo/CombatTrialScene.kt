@@ -28,6 +28,8 @@ class CombatTrialScene : Scene() {
 
     private enum class EnemyState { IDLE, TELEGRAPH, RECOVERY, DEFEATED }
     private var enemyState = EnemyState.IDLE
+    private var bossPhaseTwo = false
+    internal val isBossPhaseTwo: Boolean get() = bossPhaseTwo
     private var enemyAttackCooldown = 1.8f
     private var telegraphRemaining = 0f
     private var recoveryRemaining = 0f
@@ -153,7 +155,8 @@ class CombatTrialScene : Scene() {
         super.update(deltaSeconds)
         player.renderLayer = player.y.toInt(); enemy.renderLayer = enemy.y.toInt(); npc.renderLayer = npc.y.toInt()
         rig.update(player, deltaSeconds)
-        hud.text = "HP " + playerHealth.currentHealth.toInt() + "   GOLEM " + enemyHealth.currentHealth.toInt() +
+        hud.text = "HP " + playerHealth.currentHealth.toInt() + "   " +
+            (if (bossPhaseTwo) "GOLEM II " else "GOLEM ") + enemyHealth.currentHealth.toInt() +
             "   MIRA " + story.value("relationship") + if (enemyDefeated) "   •   GATE OPEN" else ""
         relation.text = "Отношения с Мирой: " + story.value("relationship")
     }
@@ -174,7 +177,8 @@ class CombatTrialScene : Scene() {
                 context.drawRoundRect(tx - 18f, 74f, tx + 48f, 124f, 20f, 0xFF35634B.toInt())
             }
             if (isEnemyTelegraphing) {
-                ring(context, enemy.x + 31f, enemy.y + 31f, 92f, 0xFFFF5268.toInt(), 3f)
+                ring(context, enemy.x + 31f, enemy.y + 31f, 92f,
+                    if (bossPhaseTwo) 0xFFFFB347.toInt() else 0xFFFF5268.toInt(), 3f)
                 ring(context, enemy.x + 31f, enemy.y + 31f, 66f, 0xFFFFA1A9.toInt(), 1.5f)
                 context.drawText("DODGE!", enemy.x - 8f, enemy.y - 16f, 0xFFFFDCE0.toInt(), 16f, true)
             }
@@ -233,11 +237,17 @@ class CombatTrialScene : Scene() {
 
     private fun updateEnemy(dt: Float) {
         if (enemyDefeated) { deathRemaining -= dt; if (deathRemaining <= 0f) remove(enemy); return }
+        if (!bossPhaseTwo && enemyHealth.currentHealth <= enemyHealth.maxHealth * 0.5f) {
+            bossPhaseTwo = true
+            rig.shake(5f, 0.18f)
+            enemyAnim?.play("telegraph")
+        }
         val dx = player.x - enemy.x; val dy = player.y - enemy.y
         val dist = sqrt(dx * dx + dy * dy)
         when (enemyState) {
             EnemyState.IDLE -> {
-                enemyAttackCooldown -= dt; enemy.movementProfile = TopDownMovementProfile(66f)
+                enemyAttackCooldown -= dt * if (bossPhaseTwo) 1.45f else 1f
+                enemy.movementProfile = TopDownMovementProfile(if (bossPhaseTwo) 92f else 66f)
                 if (dist > 62f) {
                     enemy.movementInput = MovementInput(dx / dist, dy / dist)
                     enemyAnim?.play("walk", false)
@@ -246,16 +256,21 @@ class CombatTrialScene : Scene() {
                     enemyAnim?.play("idle", false)
                 }
                 if (enemyAttackCooldown <= 0f) {
-                    enemyState = EnemyState.TELEGRAPH; telegraphRemaining = 0.92f
+                    enemyState = EnemyState.TELEGRAPH
+                    telegraphRemaining = if (bossPhaseTwo) 0.62f else 0.92f
                     enemy.movementInput = MovementInput(); enemyAnim?.play("telegraph")
                 }
             }
             EnemyState.TELEGRAPH -> {
                 enemy.movementInput = MovementInput(); telegraphRemaining -= dt
                 if (telegraphRemaining <= 0f) {
-                    enemyState = EnemyState.RECOVERY; recoveryRemaining = 0.48f
-                    enemyAttackCooldown = 2.15f; enemyAnim?.play("attack")
-                    if (dist <= 92f && dodgeRemaining <= 0f) playerHealth.applyDamage(25f)
+                    enemyState = EnemyState.RECOVERY
+                    recoveryRemaining = if (bossPhaseTwo) 0.28f else 0.48f
+                    enemyAttackCooldown = if (bossPhaseTwo) 1.45f else 2.15f
+                    enemyAnim?.play("attack")
+                    val strikeRange = if (bossPhaseTwo) 112f else 92f
+                    val strikeDamage = if (bossPhaseTwo) 35f else 25f
+                    if (dist <= strikeRange && dodgeRemaining <= 0f) playerHealth.applyDamage(strikeDamage)
                 }
             }
             EnemyState.RECOVERY -> {
@@ -283,6 +298,7 @@ class CombatTrialScene : Scene() {
         playerHealth.reset(); player.x = 220f; player.y = 290f
         player.velocityX = 0f; player.velocityY = 0f; player.movementInput = MovementInput()
         enemyHealth.reset(); enemyDefeated = false; enemyState = EnemyState.IDLE
+        bossPhaseTwo = false
         enemyAttackCooldown = 1.8f; telegraphRemaining = 0f; recoveryRemaining = 0f; deathRemaining = 0.55f
         enemy.x = 520f; enemy.y = 290f; enemy.active = true; enemy.movementInput = MovementInput()
         add(enemy)
