@@ -112,18 +112,9 @@ class HybridPrologueScene : Scene() {
         buildApartment()
         phase = Phase.INTRO
         pauseMenu.onEnter()
-        playWorldMusic("world.thea", "procedural:thea")
     }
 
     override fun onExit() {
-        audio?.stopMusic()
-    }
-
-    private fun playWorldMusic(id: String, path: String) {
-        val manager = audio ?: return
-        if (id !in manager.loadedMusicIds() && manager.loadMusic(id, path) == null) return
-        manager.setMusicVolume(gameState.float("settings.musicVolume", 0.42f).coerceIn(0f, 1f))
-        manager.playMusic(id, looping = true)
     }
 
     override fun update(deltaSeconds: Float) {
@@ -244,7 +235,6 @@ class HybridPrologueScene : Scene() {
     private fun beginApartment() {
         if (phase != Phase.INTRO) return
         phase = Phase.APARTMENT
-        playWorldMusic("world.earth", "procedural:earth")
         fade = 0.7f
         joystick.visible = true; useButton.visible = true
         objective.visible = true; hint.visible = true
@@ -323,7 +313,6 @@ class HybridPrologueScene : Scene() {
                         "Лиза" to "Хотя какое мне дело до их экспериментов?.."
                     )) {
                         phase=Phase.FANTASY_WAKE; fade=1f
-                        playWorldMusic("world.mira", "procedural:mira")
                         heroPosition=Vector3(0f,0f,1.8f)
                         fantasyStart=heroPosition
                         combatStarted=false; enemyHealth=3; enemyAttackTimer=2.2f; enemyTelegraph=0f
