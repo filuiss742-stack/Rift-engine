@@ -224,12 +224,12 @@ internal class GamePauseMenu(
     private val controlsSecond = UiLabel(48f, 110f, 430f, 26f, "E — взаимодействие • SPACE — атака / прыжок", 0xFFE5DCE8.toInt(), 15f)
     private val controlsThird = UiLabel(48f, 138f, 430f, 26f, "SHIFT — уклонение • Q — умение • ESC — пауза", 0xFFE5DCE8.toInt(), 15f)
     private val difficultyLabel = UiLabel(105f, 194f, 340f, 28f, "", 0xFFFFC0D0.toInt(), 17f, true)
-    private val volumeDown = UiButton(
+    private val difficultyDown = UiButton(
         130f, 236f, 76f, 46f, "−",
         onClick = { changeDifficulty(-1) },
         backgroundColor = 0xFF45405D.toInt()
     )
-    private val volumeUp = UiButton(
+    private val difficultyUp = UiButton(
         314f, 236f, 76f, 46f, "+",
         onClick = { changeDifficulty(1) },
         backgroundColor = 0xFF45405D.toInt()
@@ -278,7 +278,6 @@ internal class GamePauseMenu(
         settingsVisible = false
         pausePanel.visible = isPaused
         settingsPanel.visible = false
-        Unit
     }
 
     private fun resume() {
