@@ -193,7 +193,7 @@ internal class GamePauseMenu(
     var isPaused: Boolean = false
         private set
     private var settingsVisible = false
-    private var musicVolume = 0.42f
+    private var difficulty = 1
 
     private val toggleButton = UiButton(
         884f, 16f, 58f, 42f, "Ⅱ",
@@ -223,15 +223,15 @@ internal class GamePauseMenu(
     private val controlsFirst = UiLabel(48f, 82f, 430f, 26f, "WASD / стрелки / стик — движение", 0xFFE5DCE8.toInt(), 15f)
     private val controlsSecond = UiLabel(48f, 110f, 430f, 26f, "E — взаимодействие • SPACE — атака / прыжок", 0xFFE5DCE8.toInt(), 15f)
     private val controlsThird = UiLabel(48f, 138f, 430f, 26f, "SHIFT — уклонение • Q — умение • ESC — пауза", 0xFFE5DCE8.toInt(), 15f)
-    private val volumeLabel = UiLabel(165f, 194f, 220f, 28f, "", 0xFFFFC0D0.toInt(), 17f, true)
+    private val difficultyLabel = UiLabel(105f, 194f, 340f, 28f, "", 0xFFFFC0D0.toInt(), 17f, true)
     private val volumeDown = UiButton(
         130f, 236f, 76f, 46f, "−",
-        onClick = { changeMusicVolume(-0.1f) },
+        onClick = { changeDifficulty(-1) },
         backgroundColor = 0xFF45405D.toInt()
     )
     private val volumeUp = UiButton(
         314f, 236f, 76f, 46f, "+",
-        onClick = { changeMusicVolume(0.1f) },
+        onClick = { changeDifficulty(1) },
         backgroundColor = 0xFF45405D.toInt()
     )
     private val backButton = UiButton(
@@ -249,7 +249,7 @@ internal class GamePauseMenu(
         settingsPanel.add(controlsFirst)
         settingsPanel.add(controlsSecond)
         settingsPanel.add(controlsThird)
-        settingsPanel.add(volumeLabel)
+        settingsPanel.add(difficultyLabel)
         settingsPanel.add(volumeDown)
         settingsPanel.add(volumeUp)
         settingsPanel.add(backButton)
@@ -269,9 +269,8 @@ internal class GamePauseMenu(
         pausePanel.visible = false
         settingsPanel.visible = false
         toggleButton.visible = true
-        musicVolume = owner.gameState.float("settings.musicVolume", 0.42f).coerceIn(0f, 1f)
-        owner.audio?.setMusicVolume(musicVolume)
-        updateVolumeLabel()
+        difficulty = owner.gameState.int("settings.difficulty", 1).coerceIn(0, 2)
+        updateDifficultyLabel()
     }
 
     fun toggle() {
@@ -279,7 +278,7 @@ internal class GamePauseMenu(
         settingsVisible = false
         pausePanel.visible = isPaused
         settingsPanel.visible = false
-        if (isPaused) owner.audio?.pauseMusic() else owner.audio?.resumeMusic()
+        Unit
     }
 
     private fun resume() {
@@ -287,7 +286,6 @@ internal class GamePauseMenu(
         settingsVisible = false
         pausePanel.visible = false
         settingsPanel.visible = false
-        owner.audio?.resumeMusic()
     }
 
     private fun openSettings() {
@@ -302,15 +300,14 @@ internal class GamePauseMenu(
         pausePanel.visible = isPaused
     }
 
-    private fun changeMusicVolume(delta: Float) {
-        musicVolume = (musicVolume + delta).coerceIn(0f, 1f)
-        owner.gameState.putFloat("settings.musicVolume", musicVolume)
-        owner.audio?.setMusicVolume(musicVolume)
+    private fun changeDifficulty(delta: Int) {
+        difficulty = (difficulty + delta).coerceIn(0, 2)
+        owner.gameState.putInt("settings.difficulty", difficulty)
         owner.saveGameState("echoes-of-zero")
-        updateVolumeLabel()
+        updateDifficultyLabel()
     }
 
-    private fun updateVolumeLabel() {
-        volumeLabel.text = "ГРОМКОСТЬ МУЗЫКИ: " + (musicVolume * 100f).toInt() + "%"
+    private fun updateDifficultyLabel() {
+        difficultyLabel.text = "СЛОЖНОСТЬ: " + listOf("ИСТОРИЯ", "НОРМАЛЬНАЯ", "СЛОЖНАЯ")[difficulty]
     }
 }
