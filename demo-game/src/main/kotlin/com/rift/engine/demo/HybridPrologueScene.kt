@@ -158,6 +158,22 @@ class HybridPrologueScene : Scene() {
                 phase = Phase.STREET
                 beginRestoredGameplay()
             }
+            "COMPLETE" -> {
+                phase = Phase.COMPLETE
+                heroPosition = Vector3(-2.8f, 0f, -2.8f)
+                fantasyStart = heroPosition
+                meshes = emptyList()
+                props = emptyList()
+                joystick.visible = false
+                useButton.visible = false
+                attackButton.visible = false
+                dodgeButton.visible = false
+                objective.visible = false
+                hint.visible = true
+                hint.text = "Пролог завершён. Коснись экрана, чтобы продолжить."
+                endLabel.text = "ПРОЛОГ ЗАВЕРШЁН"
+                endLabel.visible = true
+            }
             "FANTASY_CAMP", "FANTASY_WAKE" -> {
                 phase = Phase.FANTASY_CAMP
                 heroPosition = Vector3(0f, 0f, 1.8f)
