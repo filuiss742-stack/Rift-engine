@@ -219,11 +219,13 @@ class HybridPrologueScene : Scene() {
         if (phase == Phase.INTRO) {
             introTime += deltaSeconds
             if (input.wasPressed("use") || introTime >= 5.5f) beginApartment()
+            super.update(deltaSeconds)
             return
         }
         if (dialogueOpen) {
             if (input.wasPressed("use") || input.wasPressed("attack") || showUse) advanceDialogue()
             showUse = false
+            super.update(deltaSeconds)
             return
         }
         if (phase == Phase.FANTASY_WAKE) {
@@ -244,15 +246,18 @@ class HybridPrologueScene : Scene() {
                     "Лиза" to "Ладно. Сначала надо понять, где я и как отсюда выбраться."
                 ))
             }
+            super.update(deltaSeconds)
             return
         }
         if (phase == Phase.FANTASY_CAMP) {
             if (heroDefeated) {
                 if (input.wasPressed("restart") || input.wasPressed("use") || showUse) restartFantasyEncounter()
                 showUse = false
+                super.update(deltaSeconds)
                 return
             }
             updateFantasyCombat(deltaSeconds)
+            super.update(deltaSeconds)
             return
         }
         if (phase == Phase.COMPLETE) {
@@ -262,6 +267,7 @@ class HybridPrologueScene : Scene() {
                 saveGameState("echoes-of-zero")
                 requestSceneChange(CombatTrialScene())
             }
+            super.update(deltaSeconds)
             return
         }
         if (fade > 0f) fade = (fade - deltaSeconds * 1.4f).coerceAtLeast(0f)
@@ -288,6 +294,7 @@ class HybridPrologueScene : Scene() {
             interact()
         }
         updateObjective()
+        super.update(deltaSeconds)
     }
 
     override fun render(context: RenderContext) {
