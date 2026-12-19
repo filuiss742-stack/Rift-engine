@@ -33,6 +33,7 @@ class HybridPrologueScene : Scene() {
     )
 
     private val renderer = Software3DRenderer()
+    private val pauseMenu = GamePauseMenu(this) { requestSceneChange(EchoesOfZeroMenuScene()) }
     private var phase = Phase.INTRO
     private var introTime = 0f
     private var fade = 0f
@@ -46,6 +47,9 @@ class HybridPrologueScene : Scene() {
     private var touchAttack = false
     private var touchDodge = false
     private var enemyHealth = 3
+    private var heroHealth = 100
+    private var heroHitCooldown = 0f
+    private var heroDefeated = false
     private var fantasyStart = Vector3.ZERO
     private var combatStarted = false
     private var enemyAttackTimer = 2.2f
@@ -84,6 +88,8 @@ class HybridPrologueScene : Scene() {
     private val attackButton = VirtualButton(700f, 465f, 92f, 76f, "HIT", onPressed = { touchAttack = true })
     private val dodgeButton = VirtualButton(802f, 382f, 92f, 76f, "DODGE", onPressed = { touchDodge = true })
     private val endLabel = UiLabel(120f, 250f, 720f, 84f, "", 0xFFFFFFFF.toInt(), 24f, true)
+    private val fantasyHealth = UiLabel(18f, 76f, 360f, 26f, "ЛИЗА • HP 100", 0xFFFFD6A5.toInt(), 16f, true)
+    private val fantasyDefeat = UiLabel(180f, 230f, 600f, 92f, "ПОРАЖЕНИЕ\nR — ПОВТОРИТЬ БОЙ", 0xFFFFA0A0.toInt(), 25f, true)
 
     init {
         input.bindKey("left", EngineKey.A); input.bindKey("left", EngineKey.LEFT)
@@ -91,15 +97,20 @@ class HybridPrologueScene : Scene() {
         input.bindKey("forward", EngineKey.W); input.bindKey("forward", EngineKey.UP)
         input.bindKey("back", EngineKey.S); input.bindKey("back", EngineKey.DOWN)
         input.bindKey("use", EngineKey.E); input.bindKey("use", EngineKey.ENTER)
-        input.bindKey("skip", EngineKey.ESCAPE)
+        input.bindKey("pause", EngineKey.ESCAPE)
         input.bindKey("attack", EngineKey.SPACE)
         input.bindKey("dodge", EngineKey.SHIFT)
+        input.bindKey("restart", EngineKey.R)
         ui.add(objective); ui.add(hint); ui.add(toast); ui.add(joystick); ui.add(useButton)
         ui.add(dialogueName); ui.add(dialogueText); ui.add(attackButton); ui.add(dodgeButton); ui.add(endLabel)
+        ui.add(fantasyHealth); ui.add(fantasyDefeat)
+        pauseMenu.attach(ui)
         objective.visible = false; hint.visible = false; toast.visible = false
         dialogueName.visible = false; dialogueText.visible = false
         joystick.visible = false; useButton.visible = false; attackButton.visible = false; dodgeButton.visible = false
         endLabel.visible = false
+        fantasyHealth.visible = false
+        fantasyDefeat.visible = false
     }
 
     override fun onEnter() {
@@ -107,31 +118,130 @@ class HybridPrologueScene : Scene() {
             "prologue.heroine.legacy-idle",
             "prologue/characters/heroine/heroine_idle.png"
         )
-        buildApartment()
-        phase = Phase.INTRO
-        playWorldMusic("world.thea", "procedural:thea")
+        pauseMenu.onEnter()
+        loadGameState("echoes-of-zero")
+        restoreProgress()
     }
 
-    override fun onExit() {
-        audio?.stopMusic()
+    /**
+     * The prologue is a real checkpointed chapter: leaving the app or returning
+     * to the title must not silently erase the morning/street objectives.
+     */
+    private fun persistProgress() {
+        gameState.putString("campaign.prologue.phase", phase.name)
+        gameState.putBoolean("campaign.prologue.returned_home", returnedHome)
+        gameState.putBoolean("campaign.prologue.apartment.phone", "phone" in apartmentTasks)
+        gameState.putBoolean("campaign.prologue.apartment.fridge", "fridge" in apartmentTasks)
+        gameState.putBoolean("campaign.prologue.apartment.tv", "tv" in apartmentTasks)
+        gameState.putBoolean("campaign.prologue.street.busstop", "busstop" in streetTasks)
+        gameState.putBoolean("campaign.prologue.street.shop", "shop" in streetTasks)
+        gameState.putString("campaign.chapter", "prologue")
+        saveGameState("echoes-of-zero")
     }
 
-    private fun playWorldMusic(id: String, path: String) {
-        val manager = audio ?: return
-        if (id !in manager.loadedMusicIds() && manager.loadMusic(id, path) == null) return
-        manager.setMusicVolume(0.42f)
-        manager.playMusic(id, looping = true)
+    private fun restoreProgress() {
+        returnedHome = gameState.boolean("campaign.prologue.returned_home")
+        if (gameState.boolean("campaign.prologue.apartment.phone")) apartmentTasks.add("phone")
+        if (gameState.boolean("campaign.prologue.apartment.fridge")) apartmentTasks.add("fridge")
+        if (gameState.boolean("campaign.prologue.apartment.tv")) apartmentTasks.add("tv")
+        if (gameState.boolean("campaign.prologue.street.busstop")) streetTasks.add("busstop")
+        if (gameState.boolean("campaign.prologue.street.shop")) streetTasks.add("shop")
+
+        when (gameState.string("campaign.prologue.phase", "INTRO")) {
+            "APARTMENT" -> {
+                buildApartment()
+                phase = Phase.APARTMENT
+                beginRestoredGameplay()
+            }
+            "STREET" -> {
+                buildStreet()
+                phase = Phase.STREET
+                beginRestoredGameplay()
+            }
+            "COMPLETE" -> {
+                phase = Phase.COMPLETE
+                heroPosition = Vector3(-2.8f, 0f, -2.8f)
+                fantasyStart = heroPosition
+                meshes = emptyList()
+                props = emptyList()
+                joystick.visible = false
+                useButton.visible = false
+                attackButton.visible = false
+                dodgeButton.visible = false
+                objective.visible = false
+                hint.visible = true
+                hint.text = "Пролог завершён. Коснись экрана, чтобы продолжить."
+                endLabel.text = "ПРОЛОГ ЗАВЕРШЁН"
+                endLabel.visible = true
+            }
+            "FANTASY_CAMP", "FANTASY_WAKE" -> {
+                phase = Phase.FANTASY_CAMP
+                heroPosition = Vector3(0f, 0f, 1.8f)
+                fantasyStart = heroPosition
+                combatStarted = false
+                enemyHealth = 3
+                heroHealth = 100
+                heroHitCooldown = 0f
+                heroDefeated = false
+                fantasyDefeat.visible = false
+                enemyAttackTimer = 2.2f
+                enemyTelegraph = 0f
+                buildFantasyControls()
+                startDialogue(listOf(
+                    "Лиза" to "Я снова здесь. Нужно найти выход из этих руин.",
+                    "Лиза" to "Красная трещина всё ещё где-то рядом."
+                ))
+            }
+            else -> {
+                buildApartment()
+                phase = Phase.INTRO
+                introTime = 0f
+            }
+        }
+    }
+
+    private fun beginRestoredGameplay() {
+        joystick.visible = true
+        useButton.visible = true
+        objective.visible = true
+        hint.visible = true
+        updateObjective()
+        startDialogue(listOf("Лиза" to "Так. Продолжим с того места, где остановилась."))
+    }
+
+    private fun buildFantasyControls() {
+        joystick.visible = true
+        useButton.visible = true
+        attackButton.visible = true
+        dodgeButton.visible = true
+        objective.visible = true
+        hint.visible = true
+        fantasyHealth.visible = true
+        fantasyHealth.text = "ЛИЗА • HP $heroHealth"
+        fantasyDefeat.visible = heroDefeated
+        updateObjective()
     }
 
     override fun update(deltaSeconds: Float) {
+        if (input.wasPressed("pause")) {
+            pauseMenu.toggle()
+            ui.update(deltaSeconds)
+            return
+        }
+        if (pauseMenu.isPaused) {
+            ui.update(deltaSeconds)
+            return
+        }
         if (phase == Phase.INTRO) {
             introTime += deltaSeconds
-            if (input.wasPressed("skip") || input.wasPressed("use") || introTime >= 5.5f) beginApartment()
+            if (input.wasPressed("use") || introTime >= 5.5f) beginApartment()
+            super.update(deltaSeconds)
             return
         }
         if (dialogueOpen) {
             if (input.wasPressed("use") || input.wasPressed("attack") || showUse) advanceDialogue()
             showUse = false
+            super.update(deltaSeconds)
             return
         }
         if (phase == Phase.FANTASY_WAKE) {
@@ -142,6 +252,8 @@ class HybridPrologueScene : Scene() {
                 joystick.visible = true; useButton.visible = true
                 attackButton.visible = true; dodgeButton.visible = true
                 objective.visible = true; hint.visible = true
+                fantasyHealth.visible = true
+                fantasyHealth.text = "ЛИЗА • HP $heroHealth"
                 updateObjective()
                 startDialogue(listOf(
                     "Лиза" to "Я помню, как легла спать. Это точно не моя комната.",
@@ -150,13 +262,30 @@ class HybridPrologueScene : Scene() {
                     "Лиза" to "Ладно. Сначала надо понять, где я и как отсюда выбраться."
                 ))
             }
+            super.update(deltaSeconds)
             return
         }
         if (phase == Phase.FANTASY_CAMP) {
+            if (heroDefeated) {
+                if (input.wasPressed("restart") || input.wasPressed("use") || showUse) restartFantasyEncounter()
+                showUse = false
+                super.update(deltaSeconds)
+                return
+            }
             updateFantasyCombat(deltaSeconds)
+            super.update(deltaSeconds)
             return
         }
-        if (phase == Phase.COMPLETE) return
+        if (phase == Phase.COMPLETE) {
+            if (input.wasPressed("use") || input.wasPressed("attack") || showUse) {
+                showUse = false
+                gameState.putString("campaign.chapter", "trial")
+                saveGameState("echoes-of-zero")
+                requestSceneChange(CombatTrialScene())
+            }
+            super.update(deltaSeconds)
+            return
+        }
         if (fade > 0f) fade = (fade - deltaSeconds * 1.4f).coerceAtLeast(0f)
         if (toastTimer > 0f) { toastTimer = (toastTimer - deltaSeconds).coerceAtLeast(0f); toast.visible = toastTimer > 0f }
 
@@ -181,6 +310,7 @@ class HybridPrologueScene : Scene() {
             interact()
         }
         updateObjective()
+        super.update(deltaSeconds)
     }
 
     override fun render(context: RenderContext) {
@@ -216,7 +346,7 @@ class HybridPrologueScene : Scene() {
         if (event.type == PointerEventType.DOWN) {
             if (phase == Phase.INTRO) beginApartment()
             else if (dialogueOpen) showUse = true
-            else if (phase == Phase.FANTASY_WAKE) showUse = true
+            else if (phase == Phase.FANTASY_WAKE || phase == Phase.COMPLETE) showUse = true
         }
         super.onPointer(event)
     }
@@ -224,7 +354,7 @@ class HybridPrologueScene : Scene() {
     private fun beginApartment() {
         if (phase != Phase.INTRO) return
         phase = Phase.APARTMENT
-        playWorldMusic("world.earth", "procedural:earth")
+        persistProgress()
         fade = 0.7f
         joystick.visible = true; useButton.visible = true
         objective.visible = true; hint.visible = true
@@ -303,20 +433,26 @@ class HybridPrologueScene : Scene() {
                         "Лиза" to "Хотя какое мне дело до их экспериментов?.."
                     )) {
                         phase=Phase.FANTASY_WAKE; fade=1f
-                        playWorldMusic("world.mira", "procedural:mira")
+                        persistProgress()
                         heroPosition=Vector3(0f,0f,1.8f)
                         fantasyStart=heroPosition
                         combatStarted=false; enemyHealth=3; enemyAttackTimer=2.2f; enemyTelegraph=0f
+                        heroHealth=100; heroHitCooldown=0f; heroDefeated=false
+                        fantasyHealth.visible=true; fantasyHealth.text="ЛИЗА • HP $heroHealth"
+                        fantasyDefeat.visible=false
                         joystick.visible=false; useButton.visible=false
                         attackButton.visible=false; dodgeButton.visible=false
                         objective.visible=false; hint.visible=false; toast.visible=false
                         props=emptyList(); meshes=emptyList()
                     }
                 } else showToast("Сначала закончи день.")
-                "exit" -> if (apartmentTasks.containsAll(setOf("phone","fridge","tv"))) buildStreet()
-                    else showToast("Телефон, завтрак и новости. Обычное утро.")
+                "exit" -> if (apartmentTasks.containsAll(setOf("phone","fridge","tv"))) {
+                    buildStreet()
+                    persistProgress()
+                } else showToast("Телефон, завтрак и новости. Обычное утро.")
                 "phone" -> {
                     apartmentTasks.add("phone")
+                    persistProgress()
                     startDialogue(listOf(
                         "Сообщение • Аня" to "Ты сегодня вообще собираешься выйти из дома? Или опять объявишься, когда все уже разойдутся?",
                         "Лиза" to "Я выйду. Просто у меня талант собираться ровно столько, сколько нужно, чтобы опоздать.",
@@ -325,6 +461,7 @@ class HybridPrologueScene : Scene() {
                 }
                 "fridge" -> {
                     apartmentTasks.add("fridge")
+                    persistProgress()
                     startDialogue(listOf(
                         "Лиза" to "Кофе, тост и обещание начать нормально питаться с понедельника.",
                         "Лиза" to "Какого именно понедельника — история умалчивает."
@@ -332,6 +469,7 @@ class HybridPrologueScene : Scene() {
                 }
                 "tv" -> {
                     apartmentTasks.add("tv")
+                    persistProgress()
                     startDialogue(listOf(
                         "Ведущая" to "Главная новость дня: исследовательский институт подтвердил успешное открытие так называемого нейтрального пространства.",
                         "Ведущая" to "По словам учёных, область не принадлежит ни одному из известных физических регионов. Сейчас специалисты изучают её свойства и просят граждан не приближаться к лабораторному комплексу.",
@@ -344,6 +482,7 @@ class HybridPrologueScene : Scene() {
             Phase.STREET -> when (nearest.id) {
                 "home" -> if (streetTasks.size>=2) {
                     returnedHome=true; buildApartment()
+                    persistProgress()
                     startDialogue(listOf(
                         "Аня • сообщение" to "Ты пропала. Всё нормально?",
                         "Лиза" to "Да. Просто день какой-то длинный.",
@@ -352,10 +491,12 @@ class HybridPrologueScene : Scene() {
                 } else showToast("Пройдись до остановки и загляни в магазин.")
                 "busstop" -> {
                     streetTasks.add("busstop")
+                    persistProgress()
                     startDialogue(listOf("Лиза" to "Автобус опять задерживается. Удивительно. Мир меняется, а это — никогда."))
                 }
                 "shop" -> {
                     streetTasks.add("shop")
+                    persistProgress()
                     startDialogue(listOf(
                         "Продавец" to "Пакет нужен?",
                         "Лиза" to "Нет, спасибо. Я и так стараюсь не приносить домой лишнего.",
@@ -479,6 +620,8 @@ class HybridPrologueScene : Scene() {
             Phase.STREET -> { objective.text="ЗЕМЛЯ • ГОРОД"; hint.text="Остановка и магазин (" + streetTasks.size + "/2), затем возвращайся домой." }
             Phase.FANTASY_CAMP -> {
                 objective.text="НЕИЗВЕСТНЫЙ МИР • РУИНЫ"
+                fantasyHealth.visible = true
+                fantasyHealth.text = "ЛИЗА • HP $heroHealth"
                 hint.text=when {
                     !combatStarted -> "Осмотрись и отойди от костра. WASD или виртуальный стик."
                     enemyHealth>0 -> "SPACE / HIT — атака • SHIFT / DODGE — уклонение"
@@ -529,7 +672,27 @@ class HybridPrologueScene : Scene() {
         dialogueText.text = dialogueLines[dialogueIndex].second
     }
 
+    private fun restartFantasyEncounter() {
+        heroHealth = 100
+        heroHitCooldown = 0f
+        heroDefeated = false
+        enemyHealth = 3
+        enemyAttackTimer = 1.6f
+        enemyTelegraph = 0f
+        dodgeTimer = 0f
+        attackCooldown = 0f
+        glitchTriggered = false
+        glitchTimer = 0f
+        combatStarted = true
+        heroPosition = Vector3(0f, 0f, 1.8f)
+        fantasyStart = heroPosition
+        fantasyDefeat.visible = false
+        buildFantasyControls()
+        startDialogue(listOf("Лиза" to "Нужно следить за его замахом. Я могу уклониться в последний момент."))
+    }
+
     private fun updateFantasyCombat(delta: Float) {
+        heroHitCooldown = (heroHitCooldown - delta).coerceAtLeast(0f)
         if (toastTimer > 0f) {
             toastTimer = (toastTimer - delta).coerceAtLeast(0f)
             toast.visible = toastTimer > 0f
@@ -590,8 +753,21 @@ class HybridPrologueScene : Scene() {
             if (enemyTelegraph>0f) {
                 enemyTelegraph-=delta
                 if (enemyTelegraph<=0f) {
-                    if (distanceToEnemy<2.8f && dodgeTimer<=0f) {
-                        startDialogue(listOf("Лиза" to "Ай! Оно собирается перед ударом — можно успеть уйти с линии атаки."))
+                    if (distanceToEnemy<2.8f && dodgeTimer<=0f && heroHitCooldown<=0f) {
+                        heroHealth = (heroHealth - 25).coerceAtLeast(0)
+                        heroHitCooldown = 0.75f
+                        fantasyHealth.text = "ЛИЗА • HP $heroHealth"
+                        if (heroHealth <= 0) {
+                            heroDefeated = true
+                            fantasyDefeat.visible = true
+                            joystick.visible = false
+                            useButton.visible = true
+                            attackButton.visible = false
+                            dodgeButton.visible = false
+                            showToast("Удар оказался слишком сильным. Попробуй ещё раз.")
+                        } else {
+                            showToast("Получен удар! HP: $heroHealth")
+                        }
                     }
                     enemyAttackTimer=2.6f
                 }
@@ -607,10 +783,13 @@ class HybridPrologueScene : Scene() {
                 "Лиза" to "Я просто хотела проснуться. Почему это происходит со мной?"
             )) {
                 phase=Phase.COMPLETE
+                persistProgress()
                 joystick.visible=false; useButton.visible=false; attackButton.visible=false; dodgeButton.visible=false
                 objective.visible=false; hint.visible=false
                 endLabel.text="ПРОЛОГ ЗАВЕРШЁН"
                 endLabel.visible=true
+                hint.text="Нажми E / ENTER или коснись экрана, чтобы продолжить."
+                hint.visible=true
             }
         }
         updateObjective()

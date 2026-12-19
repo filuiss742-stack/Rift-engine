@@ -38,6 +38,10 @@ class GameEngine(
     val gameplayModules = GameplayModuleManager(diagnostics)
     val scenes = SceneManager(diagnostics, assets, audio)
 
+    init {
+        scenes.setStatePersistence(::saveGameState, ::loadGameState)
+    }
+
     private val inputs = ConcurrentLinkedQueue<InputEvent>()
     private val inputLock = Any()
     @Volatile private var closed = false

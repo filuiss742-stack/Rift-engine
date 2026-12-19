@@ -28,6 +28,8 @@ class CombatTrialScene : Scene() {
 
     private enum class EnemyState { IDLE, TELEGRAPH, RECOVERY, DEFEATED }
     private var enemyState = EnemyState.IDLE
+    private var bossPhaseTwo = false
+    internal val isBossPhaseTwo: Boolean get() = bossPhaseTwo
     private var enemyAttackCooldown = 1.8f
     private var telegraphRemaining = 0f
     private var recoveryRemaining = 0f
@@ -49,6 +51,7 @@ class CombatTrialScene : Scene() {
     private var playerAnim: SpriteAnimationComponent? = null
     private var enemyAnim: SpriteAnimationComponent? = null
 
+    private val pauseMenu = GamePauseMenu(this) { requestSceneChange(EchoesOfZeroMenuScene()) }
     private val stick = VirtualJoystick(22f, 458f, 112f)
     private val dodgeBtn = VirtualButton(682f, 468f, 82f, 82f, "DODGE", onPressed = { touchDodge = true })
     private val attackBtn = VirtualButton(774f, 468f, 82f, 82f, "ATTACK", onPressed = { touchAttack = true })
@@ -85,12 +88,14 @@ class CombatTrialScene : Scene() {
         input.bindKey("down", EngineKey.S); input.bindKey("down", EngineKey.DOWN)
         input.bindKey("attack", EngineKey.SPACE); input.bindKey("dodge", EngineKey.SHIFT)
         input.bindKey("restart", EngineKey.R)
+        input.bindKey("pause", EngineKey.ESCAPE)
         input.bindKey("skill", EngineKey.Q); input.bindKey("interact", EngineKey.E)
         player.movementProfile = walk
         player.addComponent(playerHealth); enemy.addComponent(enemyHealth)
         add(player); add(enemy); add(npc)
         combat.addHurtbox(enemy, teamId = "enemy")
         ui.add(hud); ui.add(hints); ui.add(endingLabel); ui.add(defeatLabel); ui.add(stick); ui.add(dodgeBtn); ui.add(attackBtn); ui.add(skillBtn); ui.add(interactBtn)
+        pauseMenu.attach(ui)
         defeatLabel.visible = false
         story.setValue("relationship", 0); dialogue.start("meet")
         panel.add(line); panel.add(help); panel.add(dismiss); panel.add(relation); panel.add(close)
@@ -99,6 +104,7 @@ class CombatTrialScene : Scene() {
     }
 
     override fun onEnter() {
+        pauseMenu.onEnter()
         loadSprites()
         playerHealth.reset(gameState.int("player.hp", 100).coerceIn(1, 100).toFloat())
         playerDefeated = false; defeatLabel.visible = false
@@ -112,6 +118,15 @@ class CombatTrialScene : Scene() {
     }
 
     override fun update(deltaSeconds: Float) {
+        if (input.wasPressed("pause")) {
+            pauseMenu.toggle()
+            ui.update(deltaSeconds)
+            return
+        }
+        if (pauseMenu.isPaused) {
+            ui.update(deltaSeconds)
+            return
+        }
         val hx = ((if (input.isDown("right")) 1f else 0f) - (if (input.isDown("left")) 1f else 0f) + stick.axisX).coerceIn(-1f, 1f)
         val hy = ((if (input.isDown("down")) 1f else 0f) - (if (input.isDown("up")) 1f else 0f) + stick.axisY).coerceIn(-1f, 1f)
         val len = sqrt(hx * hx + hy * hy)
@@ -144,8 +159,14 @@ class CombatTrialScene : Scene() {
             if (doSkill && abilityCooldown <= 0f) skill()
             if (interact && distance(player, npc) < 118f) openDialogue()
             else if (interact && distance(player, 870f, 280f) < 105f) {
-                gameState.putInt("player.hp", playerHealth.currentHealth.toInt())
-                requestSceneChange(DungeonTrialScene())
+                if (enemyDefeated) {
+                    gameState.putInt("player.hp", playerHealth.currentHealth.toInt())
+                    gameState.putString("campaign.chapter", "dungeon")
+                    saveGameState("echoes-of-zero")
+                    requestSceneChange(DungeonTrialScene())
+                } else {
+                    hints.text = "Врата запечатаны. Сначала победи голема."
+                }
             }
         } else player.movementInput = MovementInput()
 
@@ -153,7 +174,8 @@ class CombatTrialScene : Scene() {
         super.update(deltaSeconds)
         player.renderLayer = player.y.toInt(); enemy.renderLayer = enemy.y.toInt(); npc.renderLayer = npc.y.toInt()
         rig.update(player, deltaSeconds)
-        hud.text = "HP " + playerHealth.currentHealth.toInt() + "   GOLEM " + enemyHealth.currentHealth.toInt() +
+        hud.text = "HP " + playerHealth.currentHealth.toInt() + "   " +
+            (if (bossPhaseTwo) "GOLEM II " else "GOLEM ") + enemyHealth.currentHealth.toInt() +
             "   MIRA " + story.value("relationship") + if (enemyDefeated) "   •   GATE OPEN" else ""
         relation.text = "Отношения с Мирой: " + story.value("relationship")
     }
@@ -174,7 +196,8 @@ class CombatTrialScene : Scene() {
                 context.drawRoundRect(tx - 18f, 74f, tx + 48f, 124f, 20f, 0xFF35634B.toInt())
             }
             if (isEnemyTelegraphing) {
-                ring(context, enemy.x + 31f, enemy.y + 31f, 92f, 0xFFFF5268.toInt(), 3f)
+                ring(context, enemy.x + 31f, enemy.y + 31f, 92f,
+                    if (bossPhaseTwo) 0xFFFFB347.toInt() else 0xFFFF5268.toInt(), 3f)
                 ring(context, enemy.x + 31f, enemy.y + 31f, 66f, 0xFFFFA1A9.toInt(), 1.5f)
                 context.drawText("DODGE!", enemy.x - 8f, enemy.y - 16f, 0xFFFFDCE0.toInt(), 16f, true)
             }
@@ -191,6 +214,7 @@ class CombatTrialScene : Scene() {
         gameState.putInt("story.relationship", story.value("relationship"))
         gameState.putBoolean("story.mira_helped", story.hasFlag("mira_helped"))
         gameState.putBoolean("story.mira_dismissed", story.hasFlag("mira_dismissed"))
+        saveGameState("echoes-of-zero")
         line.text = dialogue.currentNode?.text ?: "..."
         help.visible = false; dismiss.visible = false; close.visible = true
         return true
@@ -233,11 +257,20 @@ class CombatTrialScene : Scene() {
 
     private fun updateEnemy(dt: Float) {
         if (enemyDefeated) { deathRemaining -= dt; if (deathRemaining <= 0f) remove(enemy); return }
+        if (!bossPhaseTwo && enemyHealth.currentHealth <= enemyHealth.maxHealth * 0.5f) {
+            bossPhaseTwo = true
+            rig.shake(5f, 0.18f)
+            enemyAnim?.play("telegraph")
+        }
         val dx = player.x - enemy.x; val dy = player.y - enemy.y
         val dist = sqrt(dx * dx + dy * dy)
+        val difficulty = gameState.int("settings.difficulty", 1).coerceIn(0, 2)
+        val difficultySpeed = when (difficulty) { 0 -> 0.9f; 2 -> 1.15f; else -> 1f }
+        val difficultyTempo = when (difficulty) { 0 -> 0.85f; 2 -> 1.15f; else -> 1f }
         when (enemyState) {
             EnemyState.IDLE -> {
-                enemyAttackCooldown -= dt; enemy.movementProfile = TopDownMovementProfile(66f)
+                enemyAttackCooldown -= dt * (if (bossPhaseTwo) 1.45f else 1f) * difficultyTempo
+                enemy.movementProfile = TopDownMovementProfile((if (bossPhaseTwo) 92f else 66f) * difficultySpeed)
                 if (dist > 62f) {
                     enemy.movementInput = MovementInput(dx / dist, dy / dist)
                     enemyAnim?.play("walk", false)
@@ -246,16 +279,37 @@ class CombatTrialScene : Scene() {
                     enemyAnim?.play("idle", false)
                 }
                 if (enemyAttackCooldown <= 0f) {
-                    enemyState = EnemyState.TELEGRAPH; telegraphRemaining = 0.92f
+                    enemyState = EnemyState.TELEGRAPH
+                    telegraphRemaining = when (difficulty) {
+                        0 -> if (bossPhaseTwo) 0.82f else 1.10f
+                        2 -> if (bossPhaseTwo) 0.48f else 0.72f
+                        else -> if (bossPhaseTwo) 0.62f else 0.92f
+                    }
                     enemy.movementInput = MovementInput(); enemyAnim?.play("telegraph")
                 }
             }
             EnemyState.TELEGRAPH -> {
                 enemy.movementInput = MovementInput(); telegraphRemaining -= dt
                 if (telegraphRemaining <= 0f) {
-                    enemyState = EnemyState.RECOVERY; recoveryRemaining = 0.48f
-                    enemyAttackCooldown = 2.15f; enemyAnim?.play("attack")
-                    if (dist <= 92f && dodgeRemaining <= 0f) playerHealth.applyDamage(25f)
+                    enemyState = EnemyState.RECOVERY
+                    recoveryRemaining = when (difficulty) {
+                        0 -> if (bossPhaseTwo) 0.38f else 0.58f
+                        2 -> if (bossPhaseTwo) 0.20f else 0.38f
+                        else -> if (bossPhaseTwo) 0.28f else 0.48f
+                    }
+                    enemyAttackCooldown = (if (bossPhaseTwo) 1.45f else 2.15f) / difficultyTempo
+                    enemyAnim?.play("attack")
+                    val strikeRange = when (difficulty) {
+                        0 -> if (bossPhaseTwo) 105f else 86f
+                        2 -> if (bossPhaseTwo) 120f else 100f
+                        else -> if (bossPhaseTwo) 112f else 92f
+                    }
+                    val strikeDamage = when (difficulty) {
+                        0 -> if (bossPhaseTwo) 28f else 18f
+                        2 -> if (bossPhaseTwo) 45f else 32f
+                        else -> if (bossPhaseTwo) 35f else 25f
+                    }
+                    if (dist <= strikeRange && dodgeRemaining <= 0f) playerHealth.applyDamage(strikeDamage)
                 }
             }
             EnemyState.RECOVERY -> {
@@ -283,6 +337,7 @@ class CombatTrialScene : Scene() {
         playerHealth.reset(); player.x = 220f; player.y = 290f
         player.velocityX = 0f; player.velocityY = 0f; player.movementInput = MovementInput()
         enemyHealth.reset(); enemyDefeated = false; enemyState = EnemyState.IDLE
+        bossPhaseTwo = false
         enemyAttackCooldown = 1.8f; telegraphRemaining = 0f; recoveryRemaining = 0f; deathRemaining = 0.55f
         enemy.x = 520f; enemy.y = 290f; enemy.active = true; enemy.movementInput = MovementInput()
         add(enemy)
@@ -296,7 +351,10 @@ class CombatTrialScene : Scene() {
     private fun onEnemyDefeated() {
         enemyDefeated = true; enemyState = EnemyState.DEFEATED
         enemyAnim?.play("hit"); enemy.movementInput = MovementInput()
-        gameState.putBoolean("trial.golem_defeated", true); rig.shake(7f, 0.22f)
+        gameState.putBoolean("trial.golem_defeated", true)
+        gameState.putString("campaign.chapter", "trial")
+        saveGameState("echoes-of-zero")
+        rig.shake(7f, 0.22f)
     }
 
     private fun loadSprites() {
@@ -325,6 +383,7 @@ class CombatTrialScene : Scene() {
 
 /** Side-view mini-zone with physics jump, blockers, platforms, a zoomed camera and route-dependent return. */
 class DungeonTrialScene : Scene() {
+    private val pauseMenu = GamePauseMenu(this) { requestSceneChange(EchoesOfZeroMenuScene()) }
     internal val player = GameObject(72f, 452f, 44f, 54f)
     private var touchJump = false
     private var touchInteract = false
@@ -340,6 +399,7 @@ class DungeonTrialScene : Scene() {
         input.bindKey("right", EngineKey.D); input.bindKey("right", EngineKey.RIGHT)
         input.bindKey("jump", EngineKey.SPACE); input.bindKey("jump", EngineKey.W); input.bindKey("jump", EngineKey.UP)
         input.bindKey("interact", EngineKey.E)
+        input.bindKey("pause", EngineKey.ESCAPE)
         player.movementProfile = PlatformerMovementProfile(215f, 0f, 470f, 920f)
         physics.gravityX = 0f; physics.gravityY = 1020f
         physics.addBody(player, PhysicsBodyType.DYNAMIC)
@@ -349,10 +409,12 @@ class DungeonTrialScene : Scene() {
         val platform = GameObject(590f, 410f, 150f, 18f); physics.addBody(platform, PhysicsBodyType.STATIC); add(platform)
         val b3 = GameObject(820f, 468f, 72f, 52f); physics.addBody(b3, PhysicsBodyType.STATIC); add(b3)
         add(player); ui.add(status); ui.add(hint); ui.add(stick); ui.add(jump); ui.add(use)
+        pauseMenu.attach(ui)
         camera.zoom = 1.16f
     }
 
     override fun onEnter() {
+        pauseMenu.onEnter()
         // Avoid attaching another animator when this same scene instance is revisited.
         if (animator != null) return
         val texture = assets?.loadTexture("rift.trial.sheet", "sprites/rift_trial_sheet.png") ?: return
@@ -362,6 +424,15 @@ class DungeonTrialScene : Scene() {
     }
 
     override fun update(deltaSeconds: Float) {
+        if (input.wasPressed("pause")) {
+            pauseMenu.toggle()
+            ui.update(deltaSeconds)
+            return
+        }
+        if (pauseMenu.isPaused) {
+            ui.update(deltaSeconds)
+            return
+        }
         val horizontal = ((if (input.isDown("right")) 1f else 0f) - (if (input.isDown("left")) 1f else 0f) + stick.axisX).coerceIn(-1f,1f)
         val jumping = input.wasPressed("jump") || touchJump; touchJump = false
         player.movementInput = MovementInput(horizontal = horizontal, jumpPressed = jumping)
@@ -380,7 +451,9 @@ class DungeonTrialScene : Scene() {
                 relation <= -1 -> "BITTER ENDING — DISTANCE"
                 else -> "NEUTRAL ENDING — UNCERTAIN"
             })
-            requestSceneChange(CombatTrialScene())
+            gameState.putString("campaign.chapter", "ending")
+            saveGameState("echoes-of-zero")
+            requestSceneChange(EchoesOfZeroEndingScene())
         }
         status.text = if (gameState.boolean("dungeon.cleared")) "DUNGEON CLEARED" else "DUNGEON TRIAL • CAMERA ZOOM 1.16x"
     }
