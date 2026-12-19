@@ -56,6 +56,7 @@ class EchoesOfZeroMenuScene : Scene() {
 
     override fun update(deltaSeconds: Float) {
         if (input.wasPressed("start")) beginCampaign()
+        super.update(deltaSeconds)
     }
 
     override fun render(context: RenderContext) {
@@ -137,6 +138,7 @@ class EchoesOfZeroEndingScene : Scene() {
 
     override fun update(deltaSeconds: Float) {
         if (input.wasPressed("restart")) restartCampaign()
+        super.update(deltaSeconds)
     }
 
     override fun render(context: RenderContext) {
